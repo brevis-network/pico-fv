@@ -1,0 +1,116 @@
+# Measures a cold build of this repository's modules: the CI build's stages on the CI runner,
+# with the libraries' builds restored and `.lake/build` deleted, each stage's log kept and its
+# wall time taken. scripts/ci/build_times.py summarises the logs in the job summary; the logs and
+# the wall times are uploaded, so the summary can be recomputed from them:
+#   python3 scripts/ci/build_times.py --wall-file wall.txt 1-*.log 2-*.log 3-*.log 4-*.log
+# Never saves to the cache. Runs on demand, and on a pull request that changes this file or the
+# script, so a change to the measuring tool is tested by measuring.
+
+name: build-times
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/build-times.yml
+      - scripts/ci/build_times.py
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      LOGS: build-times
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install elan
+        run: scripts/ci/install_elan.sh
+      # Also clones the Lake packages, which the restore below needs in place.
+      - name: Mathlib cache
+        run: lake exe cache get
+      - name: cache key
+        env:
+          DEPS: ${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+        run: echo "PREFIX=picofv-build-$RUNNER_OS-$DEPS" >> "$GITHUB_ENV"
+      # The same restore as ci.yml's build job, after Lake has cloned the packages.
+      - name: restore builds
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .lake/build
+            .lake/packages/LeanRV/.lake/build
+            .lake/packages/Sail/.lake/build
+            .lake/packages/LeanZKCircuit_Plonky3/.lake/build
+          key: ${{ env.PREFIX }}-${{ github.sha }}
+          restore-keys: |
+            ${{ env.PREFIX }}-${{ github.sha }}-
+            ${{ env.PREFIX }}-
+      # Keeps the libraries' builds, so that only this repository's modules build.
+      - name: delete this repository's builds
+        run: |
+          rm -rf .lake/build
+          mkdir -p "$LOGS"
+      # Each stage as in ci.yml, its output kept in a log and its wall time added to wall.txt.
+      - name: build the heaviest modules, one at a time
+        run: |
+          mapfile -t heavy < <(grep -v -e '^#' -e '^[[:space:]]*$' scripts/ci/heavy-modules.txt)
+          start=$(date +%s)
+          status=0
+          scripts/ci/build_stage.sh --alone "${heavy[@]}" 2>&1 | tee "$LOGS/1-heavy.log" || status=$?
+          echo "1-heavy $(( $(date +%s) - start ))" >> "$LOGS/wall.txt"
+          exit $status
+      - name: build the foundations
+        run: |
+          start=$(date +%s)
+          status=0
+          scripts/ci/build_stage.sh PicoFV/Fundamentals PicoFV/RV64IM/Transpiler PicoFV/RV64IM/RVSail \
+            PicoFV/RV64IM/Extraction PicoFV/RV64IM/Airs 2>&1 | tee "$LOGS/2-foundations.log" || status=$?
+          echo "2-foundations $(( $(date +%s) - start ))" >> "$LOGS/wall.txt"
+          exit $status
+      - name: build the chip constraints and specifications
+        run: |
+          start=$(date +%s)
+          status=0
+          scripts/ci/build_stage.sh PicoFV/RV64IM/Constraints PicoFV/RV64IM/Spec 2>&1 \
+            | tee "$LOGS/3-constraints-spec.log" || status=$?
+          echo "3-constraints-spec $(( $(date +%s) - start ))" >> "$LOGS/wall.txt"
+          exit $status
+      - name: build the rest
+        run: |
+          start=$(date +%s)
+          status=0
+          scripts/ci/build_stage.sh PicoFV64 2>&1 | tee "$LOGS/4-rest.log" || status=$?
+          echo "4-rest $(( $(date +%s) - start ))" >> "$LOGS/wall.txt"
+          exit $status
+      # Fails when a module of PicoFV64's graph was not built (a warm build must not pass as a
+      # cold one) or a library's module was.
+      - name: summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "Commit \`$GITHUB_SHA\`, run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT."
+            echo "Runner: $(nproc) cores, $(awk '/MemTotal/ { printf "%.1f GiB", $2 / 1048576 }' /proc/meminfo)" \
+              "memory, $(lean --version)."
+            echo
+          } > "$LOGS/summary.md"
+          status=0
+          python3 scripts/ci/build_times.py --require-cold --wall-file "$LOGS/wall.txt" \
+            "$LOGS"/[1-4]-*.log >> "$LOGS/summary.md" || status=$?
+          cat "$LOGS/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: upload the logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-times-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.LOGS }}/
+          if-no-files-found: error
