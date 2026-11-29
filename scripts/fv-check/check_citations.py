@@ -12,7 +12,8 @@ by its last components, against the files of Pico at the commit `extractor/Cargo
 the `pico-vm` dependency of `extractor/Cargo.toml`. A Markdown link whose text is a citation
 (`[alu/lt/constraints.rs:81-82](…#L81-L82)`) counts once, and its text must cite what its link
 does; a link whose text carries more than the citation, or that has no `#L` anchor, is read as
-two citations and not compared. The files read are `PicoFV/` (not `Extraction/`), `docs/` and
+two citations and not compared. A citation wrapped across lines outside a code span is read up to
+its line break only. The files read are `PicoFV/` (not `Extraction/`), `docs/` and
 `SOUNDNESS.md`, or the FILEs given. A finding is one of:
 
   NO FILE        the path matches no file
@@ -47,9 +48,10 @@ LINK = re.compile(r'github\.com/brevis-network/pico/(?:blob|tree)/([^/\s#)>`]+)(
                   r'(?:#L(\d+)(?:-L(\d+))?)?')
 MDLINK = re.compile(r'\[([^\]]*)\]\((https://' + LINK.pattern + r')\)')
 # A citation that ends its line with a comma inside a code span left open goes on with the ranges
-# that open the next line, after any comment mark, for as long as those lines end with a comma too
-# (`` `x.rs:3-5, `` then `` 9-12` ``).
-CONT = re.compile(r'[ \t]*(?:--|/-|\*|>)?[ \t]*(\d+(?:-\d+)?' + END + r'(?:,[ \t]*\d+(?:-\d+)?' + END + r')*)')
+# that open the next line, after a `--` comment mark, for as long as those lines end with a comma too
+# (`` `x.rs:3-5, `` then `` 9-12` ``). Each range there must be followed by a comma or the closing
+# backtick, so that a numbered step (`-- 40. Then`) is not read as a range.
+CONT = re.compile(r'[ \t]*(?:--)?[ \t]*(\d+(?:-\d+)?(?=[`,])(?:,[ \t]*\d+(?:-\d+)?(?=[`,]))*)')
 MARK = re.compile(r'Citations read at Pico (\S+?)\.(?:\s|$)')
 KINDS = ['NO FILE', 'AMBIGUOUS', 'OUT OF RANGE', 'OTHER COMMIT', 'LINK MISMATCH', 'NO TAG', 'STALE TAG']
 
@@ -253,9 +255,12 @@ def self_test(src):
                                           + f'-- OUT OF RANGE: `{short}:1,\n    2,\n    {size + 1}`\n'
                                           + f'-- OK: `{short}:1,\n    {size}`\n'
                                           # no open code span, or the comma is not the line's end: no wrap
-                                          + f'-- OK: read at {short}:1,\n-- {size + 1}. Next step\n'
+                                          + f'-- OK: read at {short}:1,\n-- {size + 1}, then\n'
                                           + f'-- OK: `{short}:1, [`{short}:2`]({url}/blob/{src.rev}/{good}#L2)\n'
-                                          + f'-- {size + 1}. Next step\n')
+                                          + f'-- {size + 1}, then\n'
+                                          # only the citation that ends the line wraps; a numbered step does not
+                                          + f'-- OK, OUT OF RANGE: `{short}:1` and `{short}:2,\n-- {size + 1}`\n'
+                                          + f'-- OK: `{short}:1,\n-- {size + 1}. Then\n')
         (tmp / 'Untagged.lean').write_text(f'-- `{short}:1`\n')
         (tmp / 'Stale.lean').write_text(f'-- `{short}:1`\n-- Citations read at Pico v0.0.1.\n')
         got = list(check(tmp, src, sorted(tmp.glob('*.lean'))))
@@ -269,11 +274,13 @@ def self_test(src):
     w = 11 + len(more)
     want |= {('OUT OF RANGE', f'Planted.lean:{w}'), ('OUT OF RANGE', f'Planted.lean:{w + 2}'),
              ('OK', f'Planted.lean:{w + 5}'), ('OK', f'Planted.lean:{w + 7}')}
-    want = collections.Counter(want) + collections.Counter({('OK', f'Planted.lean:{w + 9}'): 2})
+    want |= {('OUT OF RANGE', f'Planted.lean:{w + 11}'), ('OK', f'Planted.lean:{w + 13}')}
+    want = collections.Counter(want) + collections.Counter({('OK', f'Planted.lean:{w + 9}'): 2,
+                                                            ('OK', f'Planted.lean:{w + 11}'): 1})
     missing, extra = want - kinds, kinds - want
     ok = not missing and not extra and status == 1
     print('self-test:', 'OK' if ok else f'FAILED (missing {sorted(missing)}, extra {sorted(extra)}, '
-                                         f'{len(got)} results for {len(want)}, strict exit {status})')
+                                         f'{len(got)} results for {sum(want.values())}, strict exit {status})')
     return 0 if ok else 1
 
 
