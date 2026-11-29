@@ -4,14 +4,16 @@
   check_citations.py [--pico DIR] [--strict] [--show] [--github] [FILE ...]
   check_citations.py --self-test [--pico DIR]
 
-A citation is `path.rs:line`, `path.rs:from-to` (more ranges may follow, `path.rs:3-5, 9`), or a
+A citation is `path.rs:line`, `path.rs:from-to` (more ranges may follow, `path.rs:3-5, 9`, and
+inside a code span may go on into the next lines after a line-final comma), or a
 link into `github.com/brevis-network/pico/` (`blob/<ref>/<path>#L<from>-L<to>`, `tree/<ref>`).
 A path that starts with `extractor/` names a file of this repository; any other path is matched,
 by its last components, against the files of Pico at the commit `extractor/Cargo.lock` pins for
 the `pico-vm` dependency of `extractor/Cargo.toml`. A Markdown link whose text is a citation
 (`[alu/lt/constraints.rs:81-82](…#L81-L82)`) counts once, and its text must cite what its link
 does; a link whose text carries more than the citation, or that has no `#L` anchor, is read as
-two citations and not compared. The files read are `PicoFV/` (not `Extraction/`), `docs/` and
+two citations and not compared. A citation wrapped across lines outside a code span is read up to
+its line break only. The files read are `PicoFV/` (not `Extraction/`), `docs/` and
 `SOUNDNESS.md`, or the FILEs given. A finding is one of:
 
   NO FILE        the path matches no file
@@ -45,6 +47,11 @@ MORE = re.compile(r'(\d+)(?:-(\d+))?')
 LINK = re.compile(r'github\.com/brevis-network/pico/(?:blob|tree)/([^/\s#)>`]+)(?:/([^\s#)>`]*))?'
                   r'(?:#L(\d+)(?:-L(\d+))?)?')
 MDLINK = re.compile(r'\[([^\]]*)\]\((https://' + LINK.pattern + r')\)')
+# A citation that ends its line with a comma inside a code span left open goes on with the ranges
+# that open the next line, after a `--` comment mark, for as long as those lines end with a comma too
+# (`` `x.rs:3-5, `` then `` 9-12` ``). Each range there must be followed by a comma or the closing
+# backtick, so that a numbered step (`-- 40. Then`) is not read as a range.
+CONT = re.compile(r'[ \t]*(?:--)?[ \t]*(\d+(?:-\d+)?(?=[`,])(?:,[ \t]*\d+(?:-\d+)?(?=[`,]))*)')
 MARK = re.compile(r'Citations read at Pico (\S+?)\.(?:\s|$)')
 KINDS = ['NO FILE', 'AMBIGUOUS', 'OUT OF RANGE', 'OTHER COMMIT', 'LINK MISMATCH', 'NO TAG', 'STALE TAG']
 
@@ -122,7 +129,8 @@ def check(root, src, paths):
         rel = f.relative_to(root) if f.is_relative_to(root) else f
         text = f.read_text()
         cited = False
-        for n, line in enumerate(text.splitlines(), 1):
+        lines = text.splitlines()
+        for n, line in enumerate(lines, 1):
             where = f'{rel}:{n}'
             # A Markdown link with a citation as its text: one citation, text and link compared.
             for md in MDLINK.finditer(line):
@@ -141,9 +149,17 @@ def check(root, src, paths):
             for m in LINK.finditer(line):
                 cited = True
                 yield from judge_link(src, where, m)
-            for m in CITE.finditer(LINK.sub('', line)):
+            plain = LINK.sub('', line)
+            for m in CITE.finditer(plain):
                 cited = True
-                yield from judge(src, where, m[0], m[1], ranges_of(m))
+                cite, ranges = m[0], ranges_of(m)
+                k, wraps = n, (re.fullmatch(r',\s*', plain[m.end():]) and lines[n - 1].rstrip().endswith(',')
+                               and lines[n - 1].count('`') % 2 == 1)
+                while wraps and k < len(lines) and (cont := CONT.match(lines[k])):
+                    cite += ', ' + cont[1]
+                    ranges += [(int(x[1]), int(x[2] or x[1])) for x in MORE.finditer(cont[1])]
+                    wraps, k = re.fullmatch(r',\s*', lines[k][cont.end():]), k + 1
+                yield from judge(src, where, cite, m[1], ranges)
         marks = MARK.findall(text)
         if cited and not marks:
             yield 'NO TAG', str(rel), '', f'add the line `Citations read at Pico {src.tag}.`', None
@@ -233,21 +249,38 @@ def self_test(src):
                                           + f'-- OK: `{short}:1, {size + 5} lines later`\n'
                                           + f'-- OK: [`{short}:1-2`]({url}/blob/{src.rev}/{good}#L1-L2)\n'
                                           + f'-- OUT OF RANGE: {url}/blob/{src.rev}/{good}#L0\n'
-                                          + ''.join(f'-- {k}: {v}\n' for k, v in more))
+                                          + ''.join(f'-- {k}: {v}\n' for k, v in more)
+                                          + f'-- OUT OF RANGE: `{short}:1,\n-- {size + 1}`\n'
+                                          # wrapped over three lines, no comment mark: the last range is out
+                                          + f'-- OUT OF RANGE: `{short}:1,\n    2,\n    {size + 1}`\n'
+                                          + f'-- OK: `{short}:1,\n    {size}`\n'
+                                          # no open code span, or the comma is not the line's end: no wrap
+                                          + f'-- OK: read at {short}:1,\n-- {size + 1}, then\n'
+                                          + f'-- OK: `{short}:1, [`{short}:2`]({url}/blob/{src.rev}/{good}#L2)\n'
+                                          + f'-- {size + 1}, then\n'
+                                          # only the citation that ends the line wraps; a numbered step does not
+                                          + f'-- OK, OUT OF RANGE: `{short}:1` and `{short}:2,\n-- {size + 1}`\n'
+                                          + f'-- OK: `{short}:1,\n-- {size + 1}. Then\n')
         (tmp / 'Untagged.lean').write_text(f'-- `{short}:1`\n')
         (tmp / 'Stale.lean').write_text(f'-- `{short}:1`\n-- Citations read at Pico v0.0.1.\n')
         got = list(check(tmp, src, sorted(tmp.glob('*.lean'))))
         status = report(got, src, strict=True, show=False, github=False)
-    kinds = {(r[0], r[1]) for r in got}
+    kinds = collections.Counter((r[0], r[1]) for r in got)
     want = {(k, f'Planted.lean:{i}') for i, k in enumerate(planted, 2)}
     want |= {('OK', 'Planted.lean:8'), ('OK', 'Planted.lean:9'), ('OUT OF RANGE', 'Planted.lean:10'),
              ('NO TAG', 'Untagged.lean'), ('STALE TAG', 'Stale.lean'),
              ('OK', 'Untagged.lean:1'), ('OK', 'Stale.lean:1')}
     want |= {(k, f'Planted.lean:{i}') for i, (k, _) in enumerate(more, 11)}
+    w = 11 + len(more)
+    want |= {('OUT OF RANGE', f'Planted.lean:{w}'), ('OUT OF RANGE', f'Planted.lean:{w + 2}'),
+             ('OK', f'Planted.lean:{w + 5}'), ('OK', f'Planted.lean:{w + 7}')}
+    want |= {('OUT OF RANGE', f'Planted.lean:{w + 11}'), ('OK', f'Planted.lean:{w + 13}')}
+    want = collections.Counter(want) + collections.Counter({('OK', f'Planted.lean:{w + 9}'): 2,
+                                                            ('OK', f'Planted.lean:{w + 11}'): 1})
     missing, extra = want - kinds, kinds - want
-    ok = not missing and not extra and status == 1 and len(got) == len(want)
+    ok = not missing and not extra and status == 1
     print('self-test:', 'OK' if ok else f'FAILED (missing {sorted(missing)}, extra {sorted(extra)}, '
-                                         f'{len(got)} results for {len(want)}, strict exit {status})')
+                                         f'{len(got)} results for {sum(want.values())}, strict exit {status})')
     return 0 if ok else 1
 
 
