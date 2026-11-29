@@ -3,6 +3,8 @@
 # wall time taken. scripts/ci/build_times.py summarises the logs in the job summary; the logs and
 # the wall times are uploaded, so the summary can be recomputed from them:
 #   python3 scripts/ci/build_times.py --wall-file wall.txt 1-*.log 2-*.log 3-*.log 4-*.log
+# A rerun deletes the logs an earlier attempt uploaded: download them before rerunning. The
+# summary is also printed in the job's log, which a rerun keeps.
 # Never saves to the cache. Runs on demand, and on a pull request that changes this file or the
 # script, so a change to the measuring tool is tested by measuring.
 
@@ -105,7 +107,7 @@ jobs:
           status=0
           python3 scripts/ci/build_times.py --require-cold --wall-file "$LOGS/wall.txt" \
             "$LOGS"/[1-4]-*.log >> "$LOGS/summary.md" || status=$?
-          cat "$LOGS/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$LOGS/summary.md" | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
       - name: upload the logs
         if: ${{ !cancelled() }}
