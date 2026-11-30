@@ -82,6 +82,7 @@ jobs:
           fi
           rm -rf .lake/build
           mkdir -p "$LOGS"
+          : > "$LOGS/wall.txt"
       # Each stage as in ci.yml, its output kept in a log and its wall time added to wall.txt.
       - name: build the heaviest modules, one at a time
         run: |

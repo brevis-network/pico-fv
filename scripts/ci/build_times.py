@@ -6,12 +6,14 @@
 
 Lake prints one line per module it builds, `✔ [i/N] Built <module> (<time>)`, the time in `ms` up
 to 1 s, in seconds with one decimal up to 10 s (`10.0s`), in whole seconds above, and left out when
-it is 0 ms (read as 0). Lake rounds the decimal without carrying it (1950 ms prints `1.0s`), so a
-time between 1 s and 10 s can read up to 950 ms low. The LOGs are read in order (the CI stages'
+it is 0 ms (read as 0). Lake cuts whole seconds and rounds the decimal without carrying it (1999 ms
+prints `1.0s`, 1050 ms `1.1s`), so a time above 1 s can read up to 999 ms low or 50 ms high. The LOGs are read in order (the CI stages'
 logs, say); a module taken from a saved build prints no such line. A line that starts like a Lake
 job line and says `Built` but does not parse is an error, and so is a module built twice: either
-would make the totals wrong. So is a log whose `Built` lines carry no time at all: Lake's ANSI mode
-(a terminal) leaves the times out unless `-v` is given.
+would make the totals wrong. So are logs whose `Built` lines carry no time at all: Lake's ANSI mode
+(a terminal) leaves the times out unless `-v` is given. In ANSI mode, or with `-q`, Lake also lists
+only the modules that printed messages, so such a log reads as a partial build, which
+`--require-cold` rejects.
 
 The import graph is read from the sources under DIR (`--root`, this repository by default):
 `PicoFV64` and every PicoFV module it imports, directly or not, found with the `import` pattern of
@@ -181,7 +183,9 @@ def render(r: dict) -> str:
     out.append(f"- modules of other packages built: {len(r['other'])}, {fmt(sum(r['other'].values()))}")
     out.append(f"- summed module time: {fmt(r['sum_ms'])}")
     out.append(f"- longest import chain: {fmt(r['chain_ms'])}, {len(r['chain'])} modules")
-    if r["walls"] is not None:
+    if r["walls"] == []:
+        out.append("- wall time: no stage finished")
+    elif r["walls"] is not None:
         total = sum(s for _, s in r["walls"])
         out.append(f"- wall time: {total:.0f} s ({total / 60:.1f} min)")
         out += ["", "| stage | wall |", "|---|---|"]
@@ -308,8 +312,8 @@ def main(argv=None) -> int:
     sys.stdout.write(render(r))
     status = 0
     if a.require_cold and r["missing"]:
-        print(f"build_times: {len(r['missing'])} of {r['graph']} modules not built: not a cold build",
-              file=sys.stderr)
+        print(f"build_times: {len(r['missing'])} of {r['graph']} modules not built: a stage failed or "
+              "stopped, or the build was not cold", file=sys.stderr)
         status = 1
     if a.require_cold and r["other"]:
         print(f"build_times: {len(r['other'])} modules of other packages built: a library was rebuilt",
