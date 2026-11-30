@@ -1,14 +1,15 @@
 # Measures a cold build of this repository's modules: the CI build's stages on the CI runner,
 # with the libraries' builds restored and `.lake/build` deleted, each stage's log kept and its
 # wall time taken. scripts/ci/build_times.py summarises the logs in the job summary; the logs and
-# the wall times are uploaded, so the summary can be recomputed from them:
+# the wall times are uploaded, so the summary can be recomputed from them in a checkout of the
+# commit the summary names (the import graph comes from the sources):
 #   python3 scripts/ci/build_times.py --wall-file wall.txt 1-*.log 2-*.log 3-*.log 4-*.log
 # A rerun deletes the logs an earlier attempt uploaded: download them before rerunning. The
 # summary is also printed in the job's log, which a rerun keeps.
-# Runner speed varies between runs (one at a head has measured 1.5 times slower than another), so a
-# baseline is the median of several runs, with their spread. Never saves to the cache. Runs on
-# demand, and on a pull request that changes this file or the script, so a change to the
-# measuring tool is tested by measuring.
+# Runner speed varies with the CPU the runner gets, which the summary names, so two builds are
+# compared on one CPU, or by the medians of several runs with their spread. Never saves to the
+# cache. Runs on demand, and on a pull request that changes this file or the script, so a change
+# to the measuring tool is tested by measuring.
 
 name: build-times
 
@@ -21,6 +22,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 defaults:
   run:
@@ -36,6 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: script self-test
+        run: python3 scripts/ci/build_times.py --self-test
       - name: install elan
         run: scripts/ci/install_elan.sh
       # Also clones the Lake packages, which the restore below needs in place.
@@ -47,6 +54,7 @@ jobs:
         run: echo "PREFIX=picofv-build-$RUNNER_OS-$DEPS" >> "$GITHUB_ENV"
       # The same restore as ci.yml's build job, after Lake has cloned the packages.
       - name: restore builds
+        id: restore
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -58,9 +66,16 @@ jobs:
           restore-keys: |
             ${{ env.PREFIX }}-${{ github.sha }}-
             ${{ env.PREFIX }}-
-      # Keeps the libraries' builds, so that only this repository's modules build.
+      # Keeps the libraries' builds, so that only this repository's modules build. Without a
+      # restored entry Lake would rebuild the libraries too, and the run would fail only at the end.
       - name: delete this repository's builds
+        env:
+          MATCHED: ${{ steps.restore.outputs.cache-matched-key }}
         run: |
+          if [[ -z $MATCHED ]]; then
+            echo "::error::no saved build restored: the libraries would be rebuilt"
+            exit 1
+          fi
           rm -rf .lake/build
           mkdir -p "$LOGS"
       # Each stage as in ci.yml, its output kept in a log and its wall time added to wall.txt.
@@ -96,12 +111,15 @@ jobs:
           echo "4-rest $(( $(date +%s) - start ))" >> "$LOGS/wall.txt"
           exit $status
       # Fails when a module of PicoFV64's graph was not built (a warm build must not pass as a
-      # cold one) or a library's module was.
+      # cold one) or a library's module was. Runs, as the upload does, after a timeout too.
       - name: summary
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          mkdir -p "$LOGS"
           {
-            echo "Commit \`$GITHUB_SHA\`, run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT."
+            echo "Commit \`$HEAD_SHA\` (built as \`$GITHUB_SHA\`), run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT."
             echo "Runner: $(lscpu | sed -n 's/^Model name:[[:space:]]*//p'), $(nproc) cores, $(awk '/MemTotal/ { printf "%.1f GiB", $2 / 1048576 }' /proc/meminfo)" \
               "memory, $(lean --version)."
             echo
@@ -112,7 +130,7 @@ jobs:
           cat "$LOGS/summary.md" | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
       - name: upload the logs
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-times-${{ github.run_id }}-${{ github.run_attempt }}

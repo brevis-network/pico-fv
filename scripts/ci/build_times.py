@@ -4,8 +4,9 @@
   build_times.py [--root DIR] [--wall-file FILE] [--require-cold] LOG ...
   build_times.py --self-test
 
-Lake prints one line per module it builds, `✔ [i/N] Built <module> (<time>)`, the time in `ms`,
-in seconds with one decimal below 10 s, or in whole seconds above. The LOGs are read in order (the
+Lake prints one line per module it builds, `✔ [i/N] Built <module> (<time>)`, the time in `ms` up
+to 1 s, in seconds with one decimal up to 10 s (`10.0s`), in whole seconds above, and left out when
+it is 0 ms (read as 0). The LOGs are read in order (the
 CI stages' logs, say); a module taken from a saved build prints no such line. A line that starts
 like a Lake job line and says `Built` but does not parse is an error, and so is a module built
 twice: either would make the totals wrong.
@@ -18,8 +19,10 @@ The import graph is read from the sources under DIR (`--root`, this repository b
   - the PicoFV modules built that `PicoFV64` does not import, and the modules of other packages;
   - the summed time of the graph's modules;
   - the 10 slowest of them;
-  - the longest import chain, where a chain's length is the sum of its modules' own times, so it
-    does not depend on how many modules build at once; a module not built counts 0;
+  - the longest import chain, where a chain's length is the sum of its modules' own times, so
+    modules that build at once do not shorten it; a module not built counts 0. A module's own time
+    is its wall time beside whatever builds with it in its stage, so it changes with what shares
+    the runner;
   - with `--wall-file`, the wall time of each stage it lists (`<stage> <seconds>` per line) and
     their sum.
 
@@ -39,8 +42,8 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # What makes a line a Lake job line that reports a build; such a line must match BUILT.
 JOB = re.compile(r"^\S+ \[\d+/\d+\].* Built ")
 BUILT = re.compile(
-    r"^[✔⚠ℹ✖] \[\d+/\d+\]( \(Optional\))? Built (?P<name>\S+) "
-    r"\((?:(?P<ms>\d+)ms|(?P<sd>\d)\.(?P<d>\d)s|(?P<s>\d+)s)\)$"
+    r"^[✔⚠ℹ✖] \[\d+/\d+\]( \(Optional\))? Built (?P<name>\S+)"
+    r"(?: \((?:(?P<ms>\d+)ms|(?P<sd>\d+)\.(?P<d>\d)s|(?P<s>\d+)s)\))?$"
 )
 
 
@@ -59,7 +62,7 @@ def import_graph(root: Path) -> dict[str, list[str]]:
         path = root / (module.replace(".", "/") + ".lean")
         if not path.is_file():
             raise Error(f"imported but missing: {path.relative_to(root)}")
-        graph[module] = sorted(set(IMPORT.findall(path.read_text())))
+        graph[module] = sorted(set(IMPORT.findall(path.read_text(encoding="utf-8"))))
         queue.extend(graph[module])
     return graph
 
@@ -69,7 +72,9 @@ def millis(m: re.Match) -> int:
         return int(m["ms"])
     if m["s"] is not None:
         return int(m["s"]) * 1000
-    return int(m["sd"]) * 1000 + int(m["d"]) * 100
+    if m["sd"] is not None:
+        return int(m["sd"]) * 1000 + int(m["d"]) * 100
+    return 0
 
 
 def built_times(logs: list[tuple[str, list[str]]]) -> dict[str, int]:
@@ -111,7 +116,7 @@ def longest_chain(graph: dict[str, list[str]], times: dict[str, int]) -> tuple[i
 
 def read_walls(path: Path) -> list[tuple[str, float]]:
     walls = []
-    for n, line in enumerate(path.read_text().splitlines(), 1):
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         parts = line.split()
@@ -176,7 +181,8 @@ def render(r: dict) -> str:
 
 def self_test() -> int:
     """Plants a graph whose longest chain by time is not the longest by steps, a log with each time
-    format, a module outside the graph and one of another package, and checks the summary; then
+    format Lake prints (`10.0s` and no time among them), a module outside the graph and one of
+    another package, and checks the summary; then
     checks that a bad line, a module built twice and a warm build are caught."""
     sources = {
         "PicoFV64.lean": "import PicoFV.A\nimport PicoFV.D\nimport Mathlib.Foo\n",
@@ -188,8 +194,8 @@ def self_test() -> int:
     }
     log = [
         "info: some line Lake prints",
-        "✔ [1/9] Built PicoFV.C (300ms)",
-        "⚠ [2/9] Built PicoFV.B (2.5s)",
+        "✔ [1/9] Built PicoFV.C",
+        "⚠ [2/9] Built PicoFV.B (10.0s)",
         "warning: a line Lean prints, with Built in it",
         "✔ [3/9] Built PicoFV.A (1.2s)",
         "\x1b[32m✔ [4/9] Built PicoFV.D (40s)\x1b[0m",
@@ -202,12 +208,12 @@ def self_test() -> int:
         root = Path(tmp)
         for path, text in sources.items():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
-            (root / path).write_text(text)
+            (root / path).write_text(text, encoding="utf-8")
         walls = [("one", 60.0), ("two", 30.5)]
         r = analyse(root, [("a.log", log[:4]), ("b.log", log[4:])], walls)
         want = {
             "graph": 5, "built": 5, "missing": [], "outside": {"PicoFV.E": 700},
-            "other": {"Mathlib.Foo": 5000}, "sum_ms": 45000, "chain_ms": 41000,
+            "other": {"Mathlib.Foo": 5000}, "sum_ms": 52200, "chain_ms": 41000,
             "chain": [("PicoFV.D", 40000), ("PicoFV64", 1000)],
         }
         for key, value in want.items():
@@ -216,7 +222,7 @@ def self_test() -> int:
         if [m for m, _ in r["slowest"]] != ["PicoFV.D", "PicoFV.B", "PicoFV.A", "PicoFV64", "PicoFV.C"]:
             failures.append(f"slowest: {r['slowest']!r}")
         text = render(r)
-        for line in ("modules built: 5 of 5", "summed module time: 45.0 s", "longest import chain: 41.0 s",
+        for line in ("modules built: 5 of 5", "summed module time: 52.2 s", "longest import chain: 41.0 s",
                      "wall time: 90 s (1.5 min)"):
             if line not in text:
                 failures.append(f"summary lacks {line!r}")
@@ -246,11 +252,15 @@ def main(argv=None) -> int:
     ap.add_argument("--self-test", action="store_true", help="check the script on a planted build")
     a = ap.parse_args(argv)
     if a.self_test:
-        return self_test()
+        try:
+            return self_test()
+        except Error as e:  # the planted build itself did not read
+            print(f"self-test: FAILED\n  {e}")
+            return 1
     if not a.logs:
         ap.error("no LOG given")
     try:
-        logs = [(str(p), p.read_text(errors="replace").splitlines()) for p in a.logs]
+        logs = [(str(p), p.read_text(encoding="utf-8", errors="replace").splitlines()) for p in a.logs]
         walls = read_walls(a.wall_file) if a.wall_file else None
         r = analyse(a.root, logs, walls)
     except (Error, OSError) as e:
