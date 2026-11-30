@@ -5,8 +5,10 @@
 #   python3 scripts/ci/build_times.py --wall-file wall.txt 1-*.log 2-*.log 3-*.log 4-*.log
 # A rerun deletes the logs an earlier attempt uploaded: download them before rerunning. The
 # summary is also printed in the job's log, which a rerun keeps.
-# Never saves to the cache. Runs on demand, and on a pull request that changes this file or the
-# script, so a change to the measuring tool is tested by measuring.
+# Runner speed varies between runs (one at a head has measured 1.5 times slower than another), so a
+# baseline is the median of several runs, with their spread. Never saves to the cache. Runs on
+# demand, and on a pull request that changes this file or the script, so a change to the
+# measuring tool is tested by measuring.
 
 name: build-times
 
@@ -100,7 +102,7 @@ jobs:
         run: |
           {
             echo "Commit \`$GITHUB_SHA\`, run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT."
-            echo "Runner: $(nproc) cores, $(awk '/MemTotal/ { printf "%.1f GiB", $2 / 1048576 }' /proc/meminfo)" \
+            echo "Runner: $(lscpu | sed -n 's/^Model name:[[:space:]]*//p'), $(nproc) cores, $(awk '/MemTotal/ { printf "%.1f GiB", $2 / 1048576 }' /proc/meminfo)" \
               "memory, $(lean --version)."
             echo
           } > "$LOGS/summary.md"
