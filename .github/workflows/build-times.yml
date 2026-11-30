@@ -1,9 +1,10 @@
 # Measures a cold build of this repository's modules: the CI build's stages on the CI runner,
 # with the libraries' builds restored and `.lake/build` deleted, each stage's log kept and its
 # wall time taken. scripts/ci/build_times.py summarises the logs in the job summary; the logs and
-# the wall times are uploaded, so the summary can be recomputed from them in a checkout of the
-# commit the summary names (the import graph comes from the sources):
-#   python3 scripts/ci/build_times.py --wall-file wall.txt 1-*.log 2-*.log 3-*.log 4-*.log
+# the wall times are uploaded, so the summary can be recomputed from them, in the downloaded
+# folder, with a checkout of the commit the summary says it was built as (the import graph comes
+# from the sources; on a pull request that is the test merge, not the head):
+#   python3 <checkout>/scripts/ci/build_times.py --wall-file wall.txt [1-4]-*.log
 # A rerun deletes the logs an earlier attempt uploaded: download them before rerunning. The
 # summary is also printed in the job's log, which a rerun keeps.
 # Runner speed varies with the CPU the runner gets, which the summary names, so two builds are
@@ -23,9 +24,11 @@ on:
 permissions:
   contents: read
 
+# A push to a pull request cancels its run in progress; dispatched runs, which several at once
+# give a median, each have a group of their own.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -67,13 +70,14 @@ jobs:
             ${{ env.PREFIX }}-${{ github.sha }}-
             ${{ env.PREFIX }}-
       # Keeps the libraries' builds, so that only this repository's modules build. Without a
-      # restored entry Lake would rebuild the libraries too, and the run would fail only at the end.
+      # restored entry, or with one that ci.yml saved before its last stage (the key's last field),
+      # Lake would build library modules too, and the run would fail only at the end.
       - name: delete this repository's builds
         env:
           MATCHED: ${{ steps.restore.outputs.cache-matched-key }}
         run: |
-          if [[ -z $MATCHED ]]; then
-            echo "::error::no saved build restored: the libraries would be rebuilt"
+          if [[ $MATCHED != *-4 ]]; then
+            echo "::error::no complete saved build restored (${MATCHED:-none}): the libraries would be rebuilt"
             exit 1
           fi
           rm -rf .lake/build
@@ -126,7 +130,7 @@ jobs:
           } > "$LOGS/summary.md"
           status=0
           python3 scripts/ci/build_times.py --require-cold --wall-file "$LOGS/wall.txt" \
-            "$LOGS"/[1-4]-*.log >> "$LOGS/summary.md" || status=$?
+            "$LOGS"/[1-4]-*.log >> "$LOGS/summary.md" 2>&1 || status=$?
           cat "$LOGS/summary.md" | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
       - name: upload the logs

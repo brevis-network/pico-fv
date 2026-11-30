@@ -6,10 +6,12 @@
 
 Lake prints one line per module it builds, `✔ [i/N] Built <module> (<time>)`, the time in `ms` up
 to 1 s, in seconds with one decimal up to 10 s (`10.0s`), in whole seconds above, and left out when
-it is 0 ms (read as 0). The LOGs are read in order (the
-CI stages' logs, say); a module taken from a saved build prints no such line. A line that starts
-like a Lake job line and says `Built` but does not parse is an error, and so is a module built
-twice: either would make the totals wrong.
+it is 0 ms (read as 0). Lake rounds the decimal without carrying it (1950 ms prints `1.0s`), so a
+time between 1 s and 10 s can read up to 950 ms low. The LOGs are read in order (the CI stages'
+logs, say); a module taken from a saved build prints no such line. A line that starts like a Lake
+job line and says `Built` but does not parse is an error, and so is a module built twice: either
+would make the totals wrong. So is a log whose `Built` lines carry no time at all: Lake's ANSI mode
+(a terminal) leaves the times out unless `-v` is given.
 
 The import graph is read from the sources under DIR (`--root`, this repository by default):
 `PicoFV64` and every PicoFV module it imports, directly or not, found with the `import` pattern of
@@ -28,9 +30,12 @@ The import graph is read from the sources under DIR (`--root`, this repository b
 
 Exit status: 0; 1 with `--require-cold` when a module of the graph was not built or a module of
 another package was (the measure is of this repository's modules, on the libraries' saved builds);
-2 when a log or the sources cannot be read.
+2 when a log, the wall file or the sources cannot be read: a line that does not parse, a module
+built twice, no time at all, an import cycle.
 """
 import argparse
+import contextlib
+import os
 import re
 import sys
 import tempfile
@@ -80,6 +85,7 @@ def millis(m: re.Match) -> int:
 def built_times(logs: list[tuple[str, list[str]]]) -> dict[str, int]:
     """Maps each job a `Built` line reports to its time in ms, in the order the logs give."""
     times: dict[str, int] = {}
+    timed = False
     for name, lines in logs:
         for n, raw in enumerate(lines, 1):
             line = ANSI.sub("", raw.rstrip("\r\n"))
@@ -91,6 +97,9 @@ def built_times(logs: list[tuple[str, list[str]]]) -> dict[str, int]:
             if m["name"] in times:
                 raise Error(f"{name}:{n}: {m['name']} built twice")
             times[m["name"]] = millis(m)
+            timed = timed or m["ms"] is not None or m["s"] is not None or m["sd"] is not None
+    if times and not timed:
+        raise Error("no Built line carries a time: a log from Lake's ANSI mode?")
     return times
 
 
@@ -99,15 +108,20 @@ def longest_chain(graph: dict[str, list[str]], times: dict[str, int]) -> tuple[i
     Ties go to the chain whose modules sort first, so the answer does not depend on the logs'
     order."""
     best: dict[str, tuple[int, list[str]]] = {}
+    open_: set[str] = set()
 
     def visit(module: str) -> tuple[int, list[str]]:
+        if module in open_:
+            raise Error(f"an import cycle through {module}")
         if module not in best:
+            open_.add(module)
             below = (0, [])
             for dep in graph[module]:
                 cand = visit(dep)
                 if cand[0] > below[0] or (cand[0] == below[0] and cand[1] < below[1]):
                     below = cand
             best[module] = (below[0] + times.get(module, 0), below[1] + [module])
+            open_.discard(module)
         return best[module]
 
     sys.setrecursionlimit(max(1000, 4 * len(graph)))
@@ -191,6 +205,9 @@ def self_test() -> int:
         "PicoFV/C.lean": "",
         "PicoFV/D.lean": "",
         "PicoFV/E.lean": "import PicoFV.C\n",
+        "cycle/PicoFV64.lean": "import PicoFV.A\n",
+        "cycle/PicoFV/A.lean": "import PicoFV.B\n",
+        "cycle/PicoFV/B.lean": "/-!\nimport PicoFV.A\n-/\n",
     }
     log = [
         "info: some line Lake prints",
@@ -235,9 +252,31 @@ def self_test() -> int:
                 failures.append(f"{case} passed")
             except Error:
                 pass
-        warm = analyse(root, [("d.log", [line for line in log if "PicoFV.B" not in line])])
+        try:
+            analyse(root, [("e.log", ["✔ [1/2] Built PicoFV.C", "✔ [2/2] Built PicoFV64"])])
+            failures.append("a log with no time passed")
+        except Error:
+            pass
+        try:
+            analyse(root / "cycle", [("f.log", log)])
+            failures.append("an import cycle passed")
+        except Error:
+            pass
+        warm_log = [line for line in log if "PicoFV.B" not in line]
+        warm = analyse(root, [("d.log", warm_log)])
         if warm["missing"] != ["PicoFV.B"] or warm["built"] != 4:
             failures.append(f"warm build: {warm['built']} built, missing {warm['missing']!r}")
+        # --require-cold: 1 on a warm build or a library rebuilt, 0 on a cold build without one.
+        for case, lines, want_status in (
+            ("a warm build", [line for line in warm_log if "Mathlib" not in line], 1),
+            ("a library rebuilt", log, 1),
+            ("a cold build", [line for line in log if "Mathlib" not in line], 0),
+        ):
+            (root / "g.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with open(os.devnull, "w") as null, contextlib.redirect_stdout(null), contextlib.redirect_stderr(null):
+                got = main(["--root", str(root), "--require-cold", str(root / "g.log")])
+            if got != want_status:
+                failures.append(f"--require-cold on {case}: exit {got}, want {want_status}")
     print("self-test:", "OK" if not failures else "FAILED\n  " + "\n  ".join(failures))
     return 0 if not failures else 1
 
@@ -254,7 +293,7 @@ def main(argv=None) -> int:
     if a.self_test:
         try:
             return self_test()
-        except Error as e:  # the planted build itself did not read
+        except (Error, RecursionError) as e:  # the planted build itself did not read
             print(f"self-test: FAILED\n  {e}")
             return 1
     if not a.logs:
@@ -263,7 +302,7 @@ def main(argv=None) -> int:
         logs = [(str(p), p.read_text(encoding="utf-8", errors="replace").splitlines()) for p in a.logs]
         walls = read_walls(a.wall_file) if a.wall_file else None
         r = analyse(a.root, logs, walls)
-    except (Error, OSError) as e:
+    except (Error, OSError, ValueError, RecursionError) as e:
         print(f"build_times: {e}", file=sys.stderr)
         return 2
     sys.stdout.write(render(r))
