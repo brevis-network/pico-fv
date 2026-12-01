@@ -296,7 +296,6 @@ namespace RV64IM
         | 0 => pure (0#64)
         | _ => (register_type_reg_of_fin_equiv reg) ▸ (Sail.readReg (reg_of_fin reg))
 
-    set_option maxHeartbeats 0 in
     /-- Equivalence of register reading when in Fin 32 -/
     lemma rX_read_xreg_equiv
       (state)
@@ -350,7 +349,6 @@ namespace RV64IM
       | 0 => pure ()
       | _ => Sail.writeReg (reg_of_fin reg) ((register_type_reg_of_fin_equiv reg) ▸ val)
 
-    set_option maxHeartbeats 0
     lemma wX_write_xreg_equiv
       (data)
       (state)
@@ -452,7 +450,6 @@ namespace RV64IM
       . simp_all [read_xreg, write_reg_state]
         grind
 
-    set_option maxHeartbeats 0 in
     lemma rX_bits_write_other_reg_state
       (h_r_val : LeanRV64D.Functions.rX_bits (regidx.Regidx r) state = EStateM.Result.ok r_val state)
       (h_neq : (reg_of_fin r.toFin) ≠ reg)

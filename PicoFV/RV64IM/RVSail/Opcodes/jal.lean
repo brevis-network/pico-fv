@@ -36,7 +36,6 @@ namespace PureSpec.RV64
   := by
     simp [LeanRV64D.Functions.execute]
 
-  set_option maxHeartbeats 0 in
   lemma execute_JAL_pure_equiv
     (jal_input : JalInput)
     (rd : regidx)

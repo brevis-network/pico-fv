@@ -50,7 +50,7 @@ namespace PureSpec.RV64
     read_xreg i.r2 state = EStateM.Result.ok i.r2_val state ∧
     (i.r1_val + (BitVec.signExtend 64 i.imm)).toNat < Pico_address_space_size_64
 
-  set_option maxHeartbeats 0 in
+  set_option maxHeartbeats 470_000 in
   lemma execute_STOREB_pure_equiv
     (input : SbInput)
     (risc_v_assumptions : RISC_V_assumptions state mstatus pmaRegion misa mseccfg)
