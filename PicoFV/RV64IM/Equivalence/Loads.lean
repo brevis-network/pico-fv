@@ -49,8 +49,8 @@ namespace Equivalence
     -- and sends `ReadMemAny`, and Sail's write to `x0` changes nothing;
     -- elsewhere both read the same bytes and write the same extension.
     --
-    -- The `_row` theorems are in `LoadLB.lean` … `LoadLD.lean`, one per file so
-    -- that they build side by side, and share the lemmas of `LoadHelpers.lean`.
+    -- The `_row` theorems are in `LoadLB.lean` … `LoadLD.lean`, one per file,
+    -- and share the lemmas of `LoadHelpers.lean`.
     -- ========================================================================
 
     -- ========================================================================

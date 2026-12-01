@@ -13,5 +13,5 @@ import PicoFV.RV64IM.Equivalence.BType
 import PicoFV.RV64IM.Equivalence.Stores
 import PicoFV.RV64IM.Equivalence.Loads
 
-/-! The RV64IM opcode equivalence theorems, one file per instruction class; `Common` holds
-the definitions they share. -/
+/-! The RV64IM opcode equivalence theorems, one file per instruction class (the loads' column
+forms one file per opcode, `LoadLB` … `LoadLD`); `Common` holds the definitions they share. -/

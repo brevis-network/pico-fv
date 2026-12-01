@@ -4,8 +4,7 @@ import PicoFV.RV64IM.RVSail.Opcodes.lhu
 set_option maxHeartbeats 6_000_000
 
 /-!
-`equivalence_LHU_row`, the column form of `equivalence_LHU` (in `Loads.lean`), in a file of its
-own so that the seven load column forms build side by side.
+`equivalence_LHU_row`, the column form of `equivalence_LHU` (in `Loads.lean`).
 -/
 
 namespace Equivalence
