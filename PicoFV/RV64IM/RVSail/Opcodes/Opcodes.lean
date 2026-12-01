@@ -55,5 +55,6 @@ import PicoFV.RV64IM.RVSail.Opcodes.xori
 # The Sail lemmas of the RV64IM opcodes other than the loads and stores
 
 The lemmas of the load opcodes (`lb` … `ld`) and the store opcodes (`sb` … `sd`) are imported by
-`Equivalence/Loads.lean` and `Equivalence/Stores.lean`, the only files that use them.
+`Equivalence/LoadLB.lean` … `Equivalence/LoadLD.lean` (one opcode each) and
+`Equivalence/Stores.lean`, the only files that use them.
 -/
