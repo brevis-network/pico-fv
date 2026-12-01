@@ -186,7 +186,7 @@ namespace OpcodeSpec.RV64
         .WriteReg rd (data7 ++ data6 ++ data5 ++ data4 ++ data3 ++ data2 ++ data1 ++ data0),
       ]
 
-  set_option maxHeartbeats 0 in
+  set_option maxHeartbeats 2_800_000 in
   lemma spec_LD_hypotheses
   :
     (operation_list_effect (spec_LD r1 rd imm pc_val r1_val data0 data1 data2 data3 data4 data5 data6 data7) state).hypotheses

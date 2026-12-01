@@ -1,6 +1,5 @@
 import PicoFV.RV64IM.Equivalence.Common
 
-set_option maxHeartbeats 1_000_000_000
 set_option maxRecDepth 1_000_000
 set_option linter.constructorNameAsVariable false
 
@@ -71,6 +70,7 @@ namespace Equivalence
       rw [show BitVec.signExtend 64 imm = U64w.toBV (op_c_value air row) from h_imm.symm]
       simp [op_a_value, op_b_value, op_c_value, h_spec_eq, execute_RTYPE_pure]))
 
+    set_option maxHeartbeats 1_200_000 in
     /-- `equivalence_ADDI` in column form (opcode 0, `iop.ADDI`). `imm` is the low 12 bits of
         `op_c_0`, read off the row as `rd` and `rs1` are; `op_c_value_setWidth_eq_op_c_0` ties it to
         the `op_c` value the row sends, whose 64-bit form is its sign extension
@@ -101,6 +101,7 @@ namespace Equivalence
         OpcodeSpec.RV64.execute_ADDI_equiv, OpcodeSpec.RV64.spec_ADDI_hypotheses,
         ⟨ -, h_spec_eq ⟩
 
+    set_option maxHeartbeats 1_200_000 in
     /-- `equivalence_XORI` in column form (opcode 2, `iop.XORI`). `imm` is the low 12 bits of
         `op_c_0`, read off the row as `rd` and `rs1` are; `op_c_value_setWidth_eq_op_c_0` ties it to
         the `op_c` value the row sends, whose 64-bit form is its sign extension
@@ -130,6 +131,7 @@ namespace Equivalence
         OpcodeSpec.RV64.execute_XORI_equiv, OpcodeSpec.RV64.spec_XORI_hypotheses,
         ⟨ -, -, h_spec_eq ⟩
 
+    set_option maxHeartbeats 1_200_000 in
     /-- `equivalence_ORI` in column form (opcode 3, `iop.ORI`). `imm` is the low 12 bits of
         `op_c_0`, read off the row as `rd` and `rs1` are; `op_c_value_setWidth_eq_op_c_0` ties it to
         the `op_c` value the row sends, whose 64-bit form is its sign extension
@@ -159,6 +161,7 @@ namespace Equivalence
         OpcodeSpec.RV64.execute_ORI_equiv, OpcodeSpec.RV64.spec_ORI_hypotheses,
         ⟨ -, -, h_spec_eq ⟩
 
+    set_option maxHeartbeats 1_200_000 in
     /-- `equivalence_ANDI` in column form (opcode 4, `iop.ANDI`). `imm` is the low 12 bits of
         `op_c_0`, read off the row as `rd` and `rs1` are; `op_c_value_setWidth_eq_op_c_0` ties it to
         the `op_c` value the row sends, whose 64-bit form is its sign extension
@@ -188,6 +191,7 @@ namespace Equivalence
         OpcodeSpec.RV64.execute_ANDI_equiv, OpcodeSpec.RV64.spec_ANDI_hypotheses,
         ⟨ -, -, h_spec_eq ⟩
 
+    set_option maxHeartbeats 1_200_000 in
     /-- `equivalence_SLTI` in column form (opcode 8, `iop.SLTI`), the signed set-less-than against
         an immediate. `imm` is the low 12 bits of `op_c_0`, read off the row as `rd` and `rs1` are;
         `op_c_value_setWidth_eq_op_c_0` ties it to the `op_c` value the row sends, whose 64-bit form
@@ -219,6 +223,7 @@ namespace Equivalence
         OpcodeSpec.RV64.execute_SLTI_equiv, OpcodeSpec.RV64.spec_SLTI_hypotheses,
         ⟨ -, h_spec_eq ⟩
 
+    set_option maxHeartbeats 1_200_000 in
     /-- `equivalence_SLTIU` in column form (opcode 9, `iop.SLTIU`), the unsigned set-less-than
         against an immediate. `imm` is the low 12 bits of `op_c_0`, read off the row as `rd` and
         `rs1` are; `op_c_value_setWidth_eq_op_c_0` ties it to the `op_c` value the row sends, whose

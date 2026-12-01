@@ -29,7 +29,6 @@ namespace PureSpec.RV64
       success := (bit1_valid)
     }
 
-  set_option maxHeartbeats 0 in
   lemma execute_JALR_pure_equiv
     (input : JalrInput)
     (rs1 rd : regidx)

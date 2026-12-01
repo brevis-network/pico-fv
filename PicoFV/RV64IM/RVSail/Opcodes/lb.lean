@@ -35,7 +35,7 @@ namespace PureSpec.RV64
       else state.mem[(i.r1_val + BitVec.signExtend 64 i.imm).toNat]? = .some i.data0) ∧
     (i.r1_val + BitVec.signExtend 64 i.imm).toNat < Pico_address_space_size_64
 
-  set_option maxHeartbeats 0 in
+  set_option maxHeartbeats 660_000 in
   lemma execute_LOADB_pure_equiv
     (input : LbInput)
     (risc_v_assumptions : RISC_V_assumptions state mstatus pmaRegion misa mseccfg)
