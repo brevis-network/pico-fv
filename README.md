@@ -94,6 +94,7 @@ PicoFV/
     ├── Spec/            — hand-written chip specifications & bus equivalences
     ├── Transpiler/      — instruction → chip-row encoding
     └── Equivalence/     — per-opcode equivalence theorems, one file per instruction class
+                           (the loads' column forms one file per opcode)
 Extensions/              — reserved for syscalls and precompiles (empty)
 extractor/               — regenerates RV64IM/Extraction/ from Pico's source
 scripts/fv-check/        — theorem, layer, tactic and SOUNDNESS checks
