@@ -114,8 +114,6 @@ namespace MulGadget.Spec
   :
     U128b.toBV prod = U128b.toBV bw * U128b.toBV cw
   := by
-    -- `prod` is below 2 ^ 128, so it suffices that both sides agree modulo 2 ^ 128,
-    -- that is, in `ZMod (2 ^ 128)`.
     have hP := U128b.toNat_ub prod
     rw [← BitVec.toNat_inj, BitVec.toNat_mul, U128b.toBV_toNat, U128b.toBV_toNat,
       U128b.toBV_toNat, eq_comm, ← Nat.mod_eq_of_lt hP, ← ZMod.natCast_eq_natCast_iff']
@@ -138,8 +136,6 @@ namespace MulGadget.Spec
     push_cast at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15
     simp only [U128b.toNat]
     push_cast
-    -- The sum of `256 ^ k * hk` telescopes the carries away except `cy15 * 256 ^ 16`;
-    -- what remains, with the product's high bytes, is a multiple of 2 ^ 128.
     linear_combination (norm := skip) -(h0 + 256 * h1 + 65536 * h2 + 16777216 * h3 +
       4294967296 * h4 + 1099511627776 * h5 + 281474976710656 * h6 + 72057594037927936 * h7 +
       18446744073709551616 * h8 + 4722366482869645213696 * h9 + 1208925819614629174706176 * h10 +
