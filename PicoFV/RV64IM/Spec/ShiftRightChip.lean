@@ -213,9 +213,9 @@ namespace ShiftRightChip.Spec
     rw [hsum_val] at hc_eq
     omega
 
-  /-- A 64-bit value whose four u16 limbs are split as `higher · 2^k + lower`, shifted right by
-  `k + 16·j`, is the limbs `higher_i + lower_(i+1) · 2^(16-k)` from limb `j` up; each such limb
-  is below `2^16`. -/
+  /-- A value built from four limbs `H_i · 2^k + L_i` (base `2^16`), divided by `2^(k + 16·j)`, is
+  the limbs `H_i + L_(i+1) · 2^(16-k)` from limb `j` up, the top one being `H3`; the three limbs
+  below the top are each below `2^16`. -/
   private lemma sr_div (k B H0 H1 H2 H3 L0 L1 L2 L3 : ℕ) (hk : k ≤ 15)
       (hL0 : L0 < 2^k) (hL1 : L1 < 2^k) (hL2 : L2 < 2^k) (hL3 : L3 < 2^k)
       (hH0 : H0 < 2^(16-k)) (hH1 : H1 < 2^(16-k)) (hH2 : H2 < 2^(16-k))
@@ -247,7 +247,7 @@ namespace ShiftRightChip.Spec
     rw [hB', Nat.mul_add_div hP0, Nat.div_eq_of_lt hL0, add_zero]
     refine ⟨rfl, ?_, ?_, ?_, h1, h2, h3⟩ <;> omega
 
-  /-- `sr_div` for a 32-bit value of two limbs. -/
+  /-- `sr_div` for a value of two limbs. -/
   private lemma sr_div32 (k B H0 H1 L0 L1 : ℕ) (hk : k ≤ 15)
       (hL0 : L0 < 2^k) (hL1 : L1 < 2^k) (hH0 : H0 < 2^(16-k)) (hH1 : H1 < 2^(16-k))
       (hB : B = H0*2^k+L0 + (H1*2^k+L1)*65536) :
@@ -496,18 +496,6 @@ namespace ShiftRightChip.Spec
         rw [heq]; exact h_cfl0_mod64
       rw [h_c_sum_mod_64, h_lr0_val, h_lr1_val, h_lr2_val, h_lr3_val,
           h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-      clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-            h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-            h_b_msb_zero h_sra_msb_v0123 h_srw_msb_zero h_sra_msb_zero
-            _h_b_msb_b _h_srw_msb_b _h_imm_c_b _h_w_imm
-            h_su0_sel h_su0_b h_su1_sel h_su1_b
-            h_su2_sel h_su2_b h_su3_sel h_su3_b
-            h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-            h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-            h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-            h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-            ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
-            h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
       obtain ⟨q0, -, -, -, -, -, -⟩ :=
         sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
           h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -598,18 +586,6 @@ namespace ShiftRightChip.Spec
         rw [heq]; exact h_cfl0_mod64
       rw [h_c_sum_mod_64, h_lr1_val, h_lr2_val, h_lr3_val,
           h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-      clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-            h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-            h_b_msb_zero h_sra_msb_v0123 h_srw_msb_zero h_sra_msb_zero
-            _h_b_msb_b _h_srw_msb_b _h_imm_c_b _h_w_imm
-            h_su0_sel h_su0_b h_su1_sel h_su1_b
-            h_su2_sel h_su2_b h_su3_sel h_su3_b
-            h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-            h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-            h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-            h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-            ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
-            h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
       obtain ⟨-, q1, -, -, -, -, -⟩ :=
         sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
           h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -701,18 +677,6 @@ namespace ShiftRightChip.Spec
         rw [heq]; exact h_cfl0_mod64
       rw [h_c_sum_mod_64, h_lr2_val, h_lr3_val,
           h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-      clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-            h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-            h_b_msb_zero h_sra_msb_v0123 h_srw_msb_zero h_sra_msb_zero
-            _h_b_msb_b _h_srw_msb_b _h_imm_c_b _h_w_imm
-            h_su0_sel h_su0_b h_su1_sel h_su1_b
-            h_su2_sel h_su2_b h_su3_sel h_su3_b
-            h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-            h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-            h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-            h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-            ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
-            h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
       obtain ⟨-, -, q2, -, -, -, -⟩ :=
         sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
           h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -805,18 +769,6 @@ namespace ShiftRightChip.Spec
         rw [heq]; exact h_cfl0_mod64
       rw [h_c_sum_mod_64, h_lr3_val,
           h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-      clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-            h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-            h_b_msb_zero h_sra_msb_v0123 h_srw_msb_zero h_sra_msb_zero
-            _h_b_msb_b _h_srw_msb_b _h_imm_c_b _h_w_imm
-            h_su0_sel h_su0_b h_su1_sel h_su1_b
-            h_su2_sel h_su2_b h_su3_sel h_su3_b
-            h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-            h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-            h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-            h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-            ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
-            h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
       obtain ⟨-, -, -, q3, -, -, -⟩ :=
         sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
           h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -1138,19 +1090,6 @@ namespace ShiftRightChip.Spec
             Nat.mod_eq_of_lt hc2, Nat.mod_eq_of_lt hc3]
         rw [h_c_sum_mod_64, h_lr0_val, h_lr1_val, h_lr2_val, h_lr3_val,
             h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-              h_sra_msb_v0123 h_srw_msb_zero h_b_msb_b
-              _h_imm_c_b _h_w_imm
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-              h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-              h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-              h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-              ha0 ha1 ha2 ha3 ha3_raw hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_sra_msb_zero h_msb_u16 h_msb_false
         obtain ⟨q0, -, -, -, -, -, -⟩ :=
           sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
             h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -1364,19 +1303,6 @@ namespace ShiftRightChip.Spec
             Nat.mod_eq_of_lt hc2, Nat.mod_eq_of_lt hc3]
         rw [h_c_sum_mod_64, h_lr1_val, h_lr2_val, h_lr3_val,
             h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-              h_sra_msb_v0123 h_srw_msb_zero h_b_msb_b
-              _h_imm_c_b _h_w_imm
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-              h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-              h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-              h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-              ha0 ha1 ha2 ha3 ha2_raw ha3_raw hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_sra_msb_zero h_msb_u16 h_msb_false
         obtain ⟨-, q1, -, -, -, -, -⟩ :=
           sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
             h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -1478,7 +1404,7 @@ namespace ShiftRightChip.Spec
               hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb h_diff_val hv_val
-        obtain ⟨-, q1, -, -, hq0, hq1, hq2⟩ :=
+        obtain ⟨-, q1, -, -, -, hq1, hq2⟩ :=
           sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
             h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
         simp only [q1]
@@ -1597,19 +1523,6 @@ namespace ShiftRightChip.Spec
             Nat.mod_eq_of_lt hc2, Nat.mod_eq_of_lt hc3]
         rw [h_c_sum_mod_64, h_lr2_val, h_lr3_val,
             h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-              h_sra_msb_v0123 h_srw_msb_zero h_b_msb_b
-              _h_imm_c_b _h_w_imm
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-              h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-              h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-              h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-              ha0 ha1 ha2 ha3 ha1_raw ha2_raw ha3_raw hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_sra_msb_zero h_msb_u16 h_msb_false
         obtain ⟨-, -, q2, -, -, -, -⟩ :=
           sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
             h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -1712,7 +1625,7 @@ namespace ShiftRightChip.Spec
               hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb h_diff_val hv_val
-        obtain ⟨-, -, q2, -, hq0, hq1, hq2⟩ :=
+        obtain ⟨-, -, q2, -, -, -, hq2⟩ :=
           sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
             h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
         simp only [q2]
@@ -1835,19 +1748,6 @@ namespace ShiftRightChip.Spec
             Nat.mod_eq_of_lt hc2, Nat.mod_eq_of_lt hc3]
         rw [h_c_sum_mod_64, h_lr3_val,
             h_decomp_0, h_decomp_1, h_decomp_2, h_decomp_3]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt h_lr1_lt h_lr2_lt h_lr3_lt
-              h_sra_msb_v0123 h_srw_msb_zero h_b_msb_b
-              _h_imm_c_b _h_w_imm
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su0_a2 h_su0_a3
-              h_su1_a0 h_su1_a1 h_su1_a2 h_su1_a3
-              h_su2_a0 h_su2_a1 h_su2_a2 h_su2_a3
-              h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
-              ha0 ha1 ha2 ha3 ha0_raw ha1_raw ha2_raw ha3_raw hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_sra_msb_zero h_msb_u16 h_msb_false
         obtain ⟨-, -, -, q3, -, -, -⟩ :=
           sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
             h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
@@ -1955,11 +1855,11 @@ namespace ShiftRightChip.Spec
               hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb h_diff_val hv_val
-        obtain ⟨-, -, -, q3, hq0, hq1, hq2⟩ :=
+        obtain ⟨-, -, -, q3, -, -, -⟩ :=
           sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
             h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
         simp only [q3]
-        rw [show 64 - (k_nat + 48) = 0 + (16 - k_nat) by omega, pow_add]
+        rw [show 64 - (k_nat + 48) = 16 - k_nat by omega]
         omega
 
   -- =====================================================================
@@ -2201,19 +2101,6 @@ namespace ShiftRightChip.Spec
           have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat := h_cfl0_mod64
           omega
         rw [h_c_sum_mod_32, h_lr0_val, h_decomp_0, h_decomp_1]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt
-              h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-              h_b_msb_zero h_sra_msb_zero
-              h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-              _h_imm_c_b _h_w_imm _h_b_msb_b
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-              h_a2_msb h_a3_msb
-              ha0 ha1 ha1_lt hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_gadget_wf h_gadget_cstr
         obtain ⟨q0, -, -⟩ :=
           sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
         simp only [Nat.shiftRight_eq_div_pow, q0]
@@ -2320,19 +2207,6 @@ namespace ShiftRightChip.Spec
           have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat + 16 := h_cfl0_mod64
           omega
         rw [h_c_sum_mod_32, h_decomp_0, h_decomp_1]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt
-              h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-              h_b_msb_zero h_sra_msb_zero
-              h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-              _h_imm_c_b _h_w_imm _h_b_msb_b
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-              h_a2_msb h_a3_msb
-              ha0 ha1 ha0_lt ha1_lt hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_gadget_wf h_gadget_cstr
         obtain ⟨-, q1, -⟩ :=
           sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
         simp only [Nat.shiftRight_eq_div_pow, q1]
@@ -2449,19 +2323,6 @@ namespace ShiftRightChip.Spec
           have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat + 32 := h_cfl0_mod64
           omega
         rw [h_c_sum_mod_32, h_lr0_val, h_decomp_0, h_decomp_1]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt
-              h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-              h_b_msb_zero h_sra_msb_zero
-              h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-              _h_imm_c_b _h_w_imm _h_b_msb_b
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-              h_a2_msb h_a3_msb
-              ha0 ha1 ha1_lt hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_gadget_wf h_gadget_cstr
         obtain ⟨q0, -, -⟩ :=
           sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
         simp only [Nat.shiftRight_eq_div_pow, q0]
@@ -2567,19 +2428,6 @@ namespace ShiftRightChip.Spec
           have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat + 48 := h_cfl0_mod64
           omega
         rw [h_c_sum_mod_32, h_decomp_0, h_decomp_1]
-        clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-              h_lr0_lt
-              h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-              h_b_msb_zero h_sra_msb_zero
-              h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-              _h_imm_c_b _h_w_imm _h_b_msb_b
-              h_su0_sel h_su0_b h_su1_sel h_su1_b
-              h_su2_sel h_su2_b h_su3_sel h_su3_b
-              h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-              h_a2_msb h_a3_msb
-              ha0 ha1 ha0_lt ha1_lt hsu0 hsu1 hsu2 hsu3
-              h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-              h_gadget_wf h_gadget_cstr
         obtain ⟨-, q1, -⟩ :=
           sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
         simp only [Nat.shiftRight_eq_div_pow, q1]
@@ -2831,19 +2679,6 @@ namespace ShiftRightChip.Spec
             have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat := h_cfl0_mod64
             omega
           rw [h_c_sum_mod_32, h_lr0_val, h_decomp_0, h_decomp_1]
-          clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-                h_lr0_lt h_hi1_lt
-                h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-                h_b_msb_b h_b_msb_u16 h_sra_msb_zero h_msb_b32_false
-                h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-                _h_imm_c_b _h_w_imm
-                h_su0_sel h_su0_b h_su1_sel h_su1_b
-                h_su2_sel h_su2_b h_su3_sel h_su3_b
-                h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-                h_a2_msb h_a3_msb
-                ha0 ha1 ha1_lt ha1_raw hsu0 hsu1 hsu2 hsu3
-                h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-                h_gadget_wf h_gadget_cstr
           obtain ⟨q0, -, -⟩ :=
             sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
           simp only [Nat.shiftRight_eq_div_pow, q0]
@@ -3103,19 +2938,6 @@ namespace ShiftRightChip.Spec
               have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat + 16 := h_cfl0_mod64
               omega
             rw [h_c_sum_mod_32, h_decomp_0, h_decomp_1]
-            clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-                  h_lr0_lt h_hi1_lt
-                  h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-                  h_b_msb_b h_b_msb_u16 h_sra_msb_zero h_msb_b32_false
-                  h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-                  _h_imm_c_b _h_w_imm
-                  h_su0_sel h_su0_b h_su1_sel h_su1_b
-                  h_su2_sel h_su2_b h_su3_sel h_su3_b
-                  h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-                  h_a2_msb h_a3_msb
-                  ha0 ha1 ha0_lt ha1_lt ha0_raw ha1_raw hsu0 hsu1 hsu2 hsu3
-                  h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-                  h_gadget_wf h_gadget_cstr
             obtain ⟨-, q1, -⟩ :=
               sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
             simp only [Nat.shiftRight_eq_div_pow, q1]
@@ -3246,10 +3068,10 @@ namespace ShiftRightChip.Spec
                   ha0_raw ha0_form ha0_val ha1 ha1_raw ha1_val hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            obtain ⟨-, q1, hq0⟩ :=
+            obtain ⟨-, q1, -⟩ :=
               sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
             simp only [q1]
-            rw [show 32 - (k_nat + 16) = 0 + (16 - k_nat) by omega, pow_add]
+            rw [show 32 - (k_nat + 16) = 16 - k_nat by omega]
             omega
     -- =============================================================
     -- Case (c5=1, c4=0): shift_u16_0 = 1, shift mod 32 = k_nat.
@@ -3374,19 +3196,6 @@ namespace ShiftRightChip.Spec
               have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat + 32 := h_cfl0_mod64
               omega
             rw [h_c_sum_mod_32, h_lr0_val, h_decomp_0, h_decomp_1]
-            clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-                  h_lr0_lt h_hi1_lt
-                  h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-                  h_b_msb_b h_b_msb_u16 h_sra_msb_zero h_msb_b32_false
-                  h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-                  _h_imm_c_b _h_w_imm
-                  h_su0_sel h_su0_b h_su1_sel h_su1_b
-                  h_su2_sel h_su2_b h_su3_sel h_su3_b
-                  h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-                  h_a2_msb h_a3_msb
-                  ha0 ha1 ha1_lt ha1_raw hsu0 hsu1 hsu2 hsu3
-                  h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-                  h_gadget_wf h_gadget_cstr
             obtain ⟨q0, -, -⟩ :=
               sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
             simp only [Nat.shiftRight_eq_div_pow, q0]
@@ -3640,19 +3449,6 @@ namespace ShiftRightChip.Spec
               have : (air.cols.values.c_for_lookup_0 row 0).val % 64 = k_nat + 48 := h_cfl0_mod64
               omega
             rw [h_c_sum_mod_32, h_decomp_0, h_decomp_1]
-            clear h_c_decomp h_lr0 h_lr1 h_lr2 h_lr3 hv h_v01 h_v012 h_v0123
-                  h_lr0_lt h_hi1_lt
-                  h_sra_msb_v0123 h_srw_msb_u16 h_msb_iff h_srw_msb_b
-                  h_b_msb_b h_b_msb_u16 h_sra_msb_zero h_msb_b32_false
-                  h_b_carry_0 h_b_carry_1 h_b_carry_2 h_b_carry_3
-                  _h_imm_c_b _h_w_imm
-                  h_su0_sel h_su0_b h_su1_sel h_su1_b
-                  h_su2_sel h_su2_b h_su3_sel h_su3_b
-                  h_su0_a0 h_su0_a1 h_su1_a0 h_su1_a1
-                  h_a2_msb h_a3_msb
-                  ha0 ha1 ha0_lt ha1_lt ha0_raw ha1_raw hsu0 hsu1 hsu2 hsu3
-                  h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-                  h_gadget_wf h_gadget_cstr
             obtain ⟨-, q1, -⟩ :=
               sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
             simp only [Nat.shiftRight_eq_div_pow, q1]
@@ -3783,10 +3579,10 @@ namespace ShiftRightChip.Spec
                   ha0_raw ha0_form ha0_val ha1 ha1_raw ha1_val hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            obtain ⟨-, q1, hq0⟩ :=
+            obtain ⟨-, q1, -⟩ :=
               sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
             simp only [q1]
-            rw [show 32 - (k_nat + 16) = 0 + (16 - k_nat) by omega, pow_add]
+            rw [show 32 - (k_nat + 16) = 16 - k_nat by omega]
             omega
 
   --
