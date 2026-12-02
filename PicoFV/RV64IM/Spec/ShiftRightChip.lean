@@ -213,6 +213,53 @@ namespace ShiftRightChip.Spec
     rw [hsum_val] at hc_eq
     omega
 
+  /-- A 64-bit value whose four u16 limbs are split as `higher · 2^k + lower`, shifted right by
+  `k + 16·j`, is the limbs `higher_i + lower_(i+1) · 2^(16-k)` from limb `j` up; each such limb
+  is below `2^16`. -/
+  private lemma sr_div (k B H0 H1 H2 H3 L0 L1 L2 L3 : ℕ) (hk : k ≤ 15)
+      (hL0 : L0 < 2^k) (hL1 : L1 < 2^k) (hL2 : L2 < 2^k) (hL3 : L3 < 2^k)
+      (hH0 : H0 < 2^(16-k)) (hH1 : H1 < 2^(16-k)) (hH2 : H2 < 2^(16-k))
+      (hB : B = H0*2^k+L0 + (H1*2^k+L1)*65536 + (H2*2^k+L2)*4294967296
+        + (H3*2^k+L3)*281474976710656) :
+      B / 2^k = H0 + L1*2^(16-k) + (H1 + L2*2^(16-k))*65536
+        + (H2 + L3*2^(16-k))*4294967296 + H3*281474976710656 ∧
+      B / 2^(k+16) = H1 + L2*2^(16-k) + (H2 + L3*2^(16-k))*65536 + H3*4294967296 ∧
+      B / 2^(k+32) = H2 + L3*2^(16-k) + H3*65536 ∧
+      B / 2^(k+48) = H3 ∧
+      H0 + L1*2^(16-k) < 65536 ∧ H1 + L2*2^(16-k) < 65536 ∧ H2 + L3*2^(16-k) < 65536 := by
+    have hPQ : 2^k * 2^(16-k) = 65536 := by
+      rw [← pow_add, Nat.add_sub_cancel' (by omega)]; rfl
+    simp only [pow_add, ← Nat.div_div_eq_div_mul]
+    generalize 2^k = P at *
+    generalize 2^(16-k) = Q at *
+    have hP0 : 0 < P := by omega
+    have hlt : ∀ H L, H < Q → L < P → H + L * Q < 65536 := by
+      intro H L hH hL
+      have : L * Q + Q ≤ P * Q := by nlinarith
+      omega
+    have h1 := hlt H0 L1 hH0 hL1
+    have h2 := hlt H1 L2 hH1 hL2
+    have h3 := hlt H2 L3 hH2 hL3
+    have hB' : B = P * (H0 + L1*Q + (H1 + L2*Q)*65536 + (H2 + L3*Q)*4294967296
+        + H3*281474976710656) + L0 := by
+      rw [hB, show (281474976710656:ℕ) = 65536*65536*65536 by norm_num,
+        show (4294967296:ℕ) = 65536*65536 by norm_num, ← hPQ]; ring
+    rw [hB', Nat.mul_add_div hP0, Nat.div_eq_of_lt hL0, add_zero]
+    refine ⟨rfl, ?_, ?_, ?_, h1, h2, h3⟩ <;> omega
+
+  /-- `sr_div` for a 32-bit value of two limbs. -/
+  private lemma sr_div32 (k B H0 H1 L0 L1 : ℕ) (hk : k ≤ 15)
+      (hL0 : L0 < 2^k) (hL1 : L1 < 2^k) (hH0 : H0 < 2^(16-k)) (hH1 : H1 < 2^(16-k))
+      (hB : B = H0*2^k+L0 + (H1*2^k+L1)*65536) :
+      B / 2^k = H0 + L1*2^(16-k) + H1*65536 ∧ B / 2^(k+16) = H1 ∧
+      H0 + L1*2^(16-k) < 65536 := by
+    have hp : 0 < 2^k := Nat.two_pow_pos _
+    have hq : 0 < 2^(16-k) := Nat.two_pow_pos _
+    obtain ⟨q0, q1, -, -, h0, -, -⟩ :=
+      sr_div k B H0 H1 0 0 L0 L1 0 0 hk hL0 hL1 hp hp hH0 hH1 hq (by simp [hB])
+    simp only [zero_mul, add_zero] at q0 q1
+    exact ⟨q0, q1, h0⟩
+
   -- =====================================================================
   -- spec_SRL — opcode 6 (64-bit logical right shift).
   -- =====================================================================
@@ -461,8 +508,10 @@ namespace ShiftRightChip.Spec
             h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
             ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
             h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-      have hk_le' : k_nat ≤ 15 := hk_le
-      interval_cases k_nat <;> omega
+      obtain ⟨q0, -, -, -, -, -, -⟩ :=
+        sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+          h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+      simp only [Nat.shiftRight_eq_div_pow, q0]
     -- Case (c5=0, c4=1): shift_u16_1 = 1, a_0=lr_1, a_1=lr_2, a_2=lr_3, a_3=0, shift=k+16.
     . have hsu0 : air.cols.values.shift_u16_0 row 0 = 0 := by
         rcases h_su0_sel with h | h
@@ -561,8 +610,10 @@ namespace ShiftRightChip.Spec
             h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
             ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
             h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-      have hk_le' : k_nat ≤ 15 := hk_le
-      interval_cases k_nat <;> omega
+      obtain ⟨-, q1, -, -, -, -, -⟩ :=
+        sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+          h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+      simp only [Nat.shiftRight_eq_div_pow, q1]
     -- Case (c5=1, c4=0): shift_u16_2 = 1, a_0=lr_2, a_1=lr_3, a_2=0, a_3=0, shift=k+32.
     . have hsu0 : air.cols.values.shift_u16_0 row 0 = 0 := by
         rcases h_su0_sel with h | h
@@ -662,8 +713,10 @@ namespace ShiftRightChip.Spec
             h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
             ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
             h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-      have hk_le' : k_nat ≤ 15 := hk_le
-      interval_cases k_nat <;> omega
+      obtain ⟨-, -, q2, -, -, -, -⟩ :=
+        sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+          h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+      simp only [Nat.shiftRight_eq_div_pow, q2]
     -- Case (c5=1, c4=1): shift_u16_3 = 1, a_0=lr_3, a_1=0, a_2=0, a_3=0, shift=k+48.
     . have hsu0 : air.cols.values.shift_u16_0 row 0 = 0 := by
         rcases h_su0_sel with h | h
@@ -764,8 +817,10 @@ namespace ShiftRightChip.Spec
             h_su3_a0 h_su3_a1 h_su3_a2 h_su3_a3
             ha0 ha1 ha2 ha3 hsu0 hsu1 hsu2 hsu3
             h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
-      have hk_le' : k_nat ≤ 15 := hk_le
-      interval_cases k_nat <;> omega
+      obtain ⟨-, -, -, q3, -, -, -⟩ :=
+        sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+          h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+      simp only [Nat.shiftRight_eq_div_pow, q3]
 
   -- =====================================================================
   -- `neg_one_minus_div`: shift-right of `2^w - 1 - x` factors through the
@@ -1096,8 +1151,10 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha2 ha3 ha3_raw hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb_zero h_msb_u16 h_msb_false
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨q0, -, -, -, -, -, -⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q0]
       . -- b_msb = 1 sub-case: MSB(b) = true; sign-ext fills top k bits with 1s.
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -1191,8 +1248,12 @@ namespace ShiftRightChip.Spec
               hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb h_diff_val hv_val
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨q0, -, -, -, hq0, hq1, hq2⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [q0]
+        rw [show 64 - k_nat = 48 + (16 - k_nat) by omega, pow_add]
+        omega
     -- =============================================================
     -- Case (c5=0, c4=1): shift_u16_1 = 1, shift = k_nat + 16.
     -- a_0 = lr_1, a_1 = lr_2, a_2 = lr_3 + boundary, a_3 = b_msb · 65535.
@@ -1316,8 +1377,10 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha2 ha3 ha2_raw ha3_raw hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb_zero h_msb_u16 h_msb_false
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, q1, -, -, -, -, -⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q1]
       . -- b_msb = 1 sub-case
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -1415,8 +1478,12 @@ namespace ShiftRightChip.Spec
               hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb h_diff_val hv_val
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, q1, -, -, hq0, hq1, hq2⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [q1]
+        rw [show 64 - (k_nat + 16) = 32 + (16 - k_nat) by omega, pow_add]
+        omega
     -- =============================================================
     -- Case (c5=1, c4=0): shift_u16_2 = 1, shift = k_nat + 32.
     -- a_0 = lr_2, a_1 = lr_3 + boundary, a_2 = b_msb · 65535, a_3 = b_msb · 65535.
@@ -1543,8 +1610,10 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha2 ha3 ha1_raw ha2_raw ha3_raw hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb_zero h_msb_u16 h_msb_false
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, -, q2, -, -, -, -⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q2]
       . -- b_msb = 1 sub-case
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -1643,8 +1712,12 @@ namespace ShiftRightChip.Spec
               hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb h_diff_val hv_val
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, -, q2, -, hq0, hq1, hq2⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [q2]
+        rw [show 64 - (k_nat + 32) = 16 + (16 - k_nat) by omega, pow_add]
+        omega
     -- =============================================================
     -- Case (c5=1, c4=1): shift_u16_3 = 1, shift = k_nat + 48.
     -- a_0 = lr_3 + boundary, a_1 = a_2 = a_3 = b_msb · 65535.
@@ -1775,8 +1848,10 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha2 ha3 ha0_raw ha1_raw ha2_raw ha3_raw hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb_zero h_msb_u16 h_msb_false
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, -, -, q3, -, -, -⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q3]
       . -- b_msb = 1 sub-case
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -1880,8 +1955,12 @@ namespace ShiftRightChip.Spec
               hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_64 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_sra_msb h_diff_val hv_val
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, -, -, q3, hq0, hq1, hq2⟩ :=
+          sr_div k_nat _ _ _ _ (air.cols.values.higher_limb_3 row 0).val _ _ _ _ hk_le
+            h_lo0 h_lo1 h_lo2 h_lo3 h_hi0 h_hi1 h_hi2 rfl
+        simp only [q3]
+        rw [show 64 - (k_nat + 48) = 0 + (16 - k_nat) by omega, pow_add]
+        omega
 
   -- =====================================================================
   -- spec_SRLW — opcode 43 (32-bit logical right shift, sign-extended to
@@ -2135,8 +2214,9 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha1_lt hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_gadget_wf h_gadget_cstr
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨q0, -, -⟩ :=
+          sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q0]
     -- =============================================================
     -- Case (c5=0, c4=1): shift_u16_1 = 1, shift mod 32 = k_nat + 16.
     -- =============================================================
@@ -2253,8 +2333,9 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha0_lt ha1_lt hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_gadget_wf h_gadget_cstr
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, q1, -⟩ :=
+          sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q1]
     -- =============================================================
     -- Case (c5=1, c4=0): shift_u16_0 = 1, shift mod 32 = k_nat.
     -- (c.val mod 64 = k_nat + 32; c_bits_5 contributes 32 but is stripped by mod 32.)
@@ -2381,8 +2462,9 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha1_lt hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_gadget_wf h_gadget_cstr
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨q0, -, -⟩ :=
+          sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q0]
     -- =============================================================
     -- Case (c5=1, c4=1): shift_u16_1 = 1, shift mod 32 = k_nat + 16.
     -- =============================================================
@@ -2498,8 +2580,9 @@ namespace ShiftRightChip.Spec
               ha0 ha1 ha0_lt ha1_lt hsu0 hsu1 hsu2 hsu3
               h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
               h_gadget_wf h_gadget_cstr
-        have hk_le' : k_nat ≤ 15 := hk_le
-        interval_cases k_nat <;> omega
+        obtain ⟨-, q1, -⟩ :=
+          sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+        simp only [Nat.shiftRight_eq_div_pow, q1]
 
   -- =====================================================================
   -- spec_SRAW — opcode 44 (32-bit arithmetic right shift, sign-extended
@@ -2761,8 +2844,9 @@ namespace ShiftRightChip.Spec
                 ha0 ha1 ha1_lt ha1_raw hsu0 hsu1 hsu2 hsu3
                 h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                 h_gadget_wf h_gadget_cstr
-          have hk_le' : k_nat ≤ 15 := hk_le
-          interval_cases k_nat <;> omega
+          obtain ⟨q0, -, -⟩ :=
+            sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+          simp only [Nat.shiftRight_eq_div_pow, q0]
       . -- b_msb = 1 sub-case (MSB(b32) = true, sign-ext within 32-bit shift).
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -2892,8 +2976,11 @@ namespace ShiftRightChip.Spec
                   ha0 ha1_raw ha1_form ha1_val hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr h_c64_mod_32
-            have hk_le' : k_nat ≤ 15 := hk_le
-            interval_cases k_nat <;> omega
+            obtain ⟨q0, -, hq0⟩ :=
+              sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+            simp only [q0]
+            rw [show 32 - k_nat = 16 + (16 - k_nat) by omega, pow_add]
+            omega
     -- =============================================================
     -- Case (c5=0, c4=1): shift_u16_1 = 1, shift mod 32 = k_nat + 16.
     -- =============================================================
@@ -3029,8 +3116,9 @@ namespace ShiftRightChip.Spec
                   ha0 ha1 ha0_lt ha1_lt ha0_raw ha1_raw hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            have hk_le' : k_nat ≤ 15 := hk_le
-            interval_cases k_nat <;> omega
+            obtain ⟨-, q1, -⟩ :=
+              sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+            simp only [Nat.shiftRight_eq_div_pow, q1]
       . -- b_msb = 1 sub-case
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -3158,8 +3246,11 @@ namespace ShiftRightChip.Spec
                   ha0_raw ha0_form ha0_val ha1 ha1_raw ha1_val hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            have hk_le' : k_nat ≤ 15 := hk_le
-            interval_cases k_nat <;> omega
+            obtain ⟨-, q1, hq0⟩ :=
+              sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+            simp only [q1]
+            rw [show 32 - (k_nat + 16) = 0 + (16 - k_nat) by omega, pow_add]
+            omega
     -- =============================================================
     -- Case (c5=1, c4=0): shift_u16_0 = 1, shift mod 32 = k_nat.
     -- =============================================================
@@ -3296,8 +3387,9 @@ namespace ShiftRightChip.Spec
                   ha0 ha1 ha1_lt ha1_raw hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            have hk_le' : k_nat ≤ 15 := hk_le
-            interval_cases k_nat <;> omega
+            obtain ⟨q0, -, -⟩ :=
+              sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+            simp only [Nat.shiftRight_eq_div_pow, q0]
       . -- b_msb = 1 sub-case
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -3421,8 +3513,11 @@ namespace ShiftRightChip.Spec
                   ha0 ha1_raw ha1_form ha1_val hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            have hk_le' : k_nat ≤ 15 := hk_le
-            interval_cases k_nat <;> omega
+            obtain ⟨q0, -, hq0⟩ :=
+              sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+            simp only [q0]
+            rw [show 32 - k_nat = 16 + (16 - k_nat) by omega, pow_add]
+            omega
     -- =============================================================
     -- Case (c5=1, c4=1): shift_u16_1 = 1, shift mod 32 = k_nat + 16.
     -- =============================================================
@@ -3558,8 +3653,9 @@ namespace ShiftRightChip.Spec
                   ha0 ha1 ha0_lt ha1_lt ha0_raw ha1_raw hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            have hk_le' : k_nat ≤ 15 := hk_le
-            interval_cases k_nat <;> omega
+            obtain ⟨-, q1, -⟩ :=
+              sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+            simp only [Nat.shiftRight_eq_div_pow, q1]
       . -- b_msb = 1 sub-case
         have h_sra_msb : air.cols.values.sra_msb_v0123 row 0 = air.cols.values.v_0123 row 0 := by
           rw [h_sra_msb_v0123, hbm1]; ring
@@ -3687,8 +3783,11 @@ namespace ShiftRightChip.Spec
                   ha0_raw ha0_form ha0_val ha1 ha1_raw ha1_val hsu0 hsu1 hsu2 hsu3
                   h_c_sum_mod_32 h_c_mod64 h_cfl0_mod64 hs5_lift hs5_le
                   h_gadget_wf h_gadget_cstr
-            have hk_le' : k_nat ≤ 15 := hk_le
-            interval_cases k_nat <;> omega
+            obtain ⟨-, q1, hq0⟩ :=
+              sr_div32 k_nat _ _ _ _ _ hk_le h_lo0 h_lo1 h_hi0 h_hi1 rfl
+            simp only [q1]
+            rw [show 32 - (k_nat + 16) = 0 + (16 - k_nat) by omega, pow_add]
+            omega
 
   --
   -- Externals — vacuous (the served ALU entry's multiplicity is never 1;
