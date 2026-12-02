@@ -247,7 +247,8 @@ namespace ShiftRightChip.Spec
     rw [hB', Nat.mul_add_div hP0, Nat.div_eq_of_lt hL0, add_zero]
     refine ⟨rfl, ?_, ?_, ?_, h1, h2, h3⟩ <;> omega
 
-  /-- `sr_div` for a value of two limbs. -/
+  /-- `sr_div` for a value built from two limbs `H_i · 2^k + L_i`: its quotients by `2^k` and
+  `2^(k + 16)`, and the bound on the lower shifted limb. -/
   private lemma sr_div32 (k B H0 H1 L0 L1 : ℕ) (hk : k ≤ 15)
       (hL0 : L0 < 2^k) (hL1 : L1 < 2^k) (hH0 : H0 < 2^(16-k)) (hH1 : H1 < 2^(16-k))
       (hB : B = H0*2^k+L0 + (H1*2^k+L1)*65536) :
