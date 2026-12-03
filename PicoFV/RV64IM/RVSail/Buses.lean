@@ -1343,8 +1343,8 @@ namespace RV64IM_Interactions
     -- Irreducible: Lean does not unfold it unless a proof asks. The instruction theorems pass a
     -- hypothesis of this type from lemma to lemma, and Lean would otherwise unfold the whole
     -- row's messages at each step, which takes seconds each time. A proof that needs the body
-    -- names the definition (`simp [bus_row_wf_asm]`, `unfold bus_row_wf_asm`); a file whose
-    -- proofs hold by `rfl` or `decide` through it says `unseal bus_row_wf_asm` first.
+    -- names the definition (`simp [bus_row_wf_asm]`, `unfold bus_row_wf_asm`); proofs that hold
+    -- by `rfl` through it say `unseal bus_row_wf_asm` first.
     @[irreducible] def bus_row_wf_asm (row : BusRow) : Prop :=
       List.Forall id
         (row.Program.map (BusEntry.wf_assume FKB) ++

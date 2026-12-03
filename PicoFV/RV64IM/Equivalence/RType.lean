@@ -1,6 +1,6 @@
 import PicoFV.RV64IM.Equivalence.Common
 
--- About 2.4 times the most any proof here uses (about 408 000), so a proof that stops
+-- Several times the most any proof here uses, so a proof that stops
 -- terminating fails at its theorem instead of at the CI job's time-out.
 set_option maxHeartbeats 1_000_000
 set_option maxRecDepth 1_000_000

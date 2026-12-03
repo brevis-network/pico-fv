@@ -2,9 +2,6 @@ import PicoFV.RV64IM.Spec.MemoryUnalignedChip
 
 open Plonky3
 
--- Six lemmas below hold by `rfl`, which has to unfold this definition.
-unseal RV64IM.operation_list_effect
-
 set_option maxHeartbeats 1_000_000_000
 
 /-!
@@ -102,6 +99,11 @@ namespace MemoryUnalignedChip.Spec
     split_ifs <;> first | omega | (subst_vars; simp)
 
   /-! ### The access side -/
+
+  section AccessSide
+
+  -- The lemmas of this section hold by `rfl`, which has to unfold this definition.
+  unseal RV64IM.operation_list_effect
 
   /-- The read and write back of one double word at `A`. -/
   private lemma access2_effect (s : SailState) (A : ℕ) (P V : BitVec 64) (Bp Bv : ℕ → BitVec 8)
@@ -280,6 +282,8 @@ namespace MemoryUnalignedChip.Spec
           else s.mem[k]? :=
     ⟨ by simp [RV64IM.operation_list_effect, RV64IM.operation_effect], write8 s.mem addr y, rfl,
       fun k => write8_get _ _ _ _ ⟩
+
+  end AccessSide
 
   /-! ### Both sides together -/
 

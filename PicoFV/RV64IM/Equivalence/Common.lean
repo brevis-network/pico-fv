@@ -494,8 +494,7 @@ namespace Equivalence
         (`imm_b_eq_zero_of_imm_c_eq_zero`), so the caller does not supply it.
 
         The whole close is one lemma, with no other lemma about the row applied in the
-        instruction file, because each application of a lemma about a CPU-chip row costs the
-        instruction file several seconds to elaborate. -/
+        instruction file. -/
     lemma eq_operation_list_effect_state_of_reg_reg
       [Field ExtF]
       {state : PreSail.SequentialState RegisterType Sail.trivialChoiceSource}

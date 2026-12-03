@@ -110,7 +110,7 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
   `ShiftRightChip.lean:149-173`, `SLLChip.lean:125-145`, `SubChip.lean:31-39` and
   `SubwChip.lean:31-37` has one of those two tags. Both deserialisers sort those two tags alike,
   into the same `ALUBusEntry` and `ByteBusEntry` lists (the 2.x row's at `f4f9924`,
-  `RVSail/Buses.lean:1394-1405`; this row's at `RVSail/Buses.lean:1536-1547`), so on these rows
+  `RVSail/Buses.lean:1394-1405`; this row's at `RVSail/Buses.lean:1532-1543`), so on these rows
   Program, State, Memory and `CodeRange` stay empty, and each check is the same condition on the
   ALU and byte entries in either row.
 

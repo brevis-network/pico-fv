@@ -178,8 +178,8 @@ namespace RV64IM
         instruction theorems are stated with it and passed from lemma to lemma, and Lean would
         otherwise run the whole list of operations at each step, which takes seconds each time.
         A proof that needs the body names the definition (`simp [operation_list_effect]`,
-        `unfold operation_list_effect`); a file whose proofs hold by `rfl` or `decide` through
-        it says `unseal operation_list_effect` first. -/
+        `unfold operation_list_effect`); proofs that hold by `rfl` through it say
+        `unseal operation_list_effect` first. -/
     @[irreducible] def operation_list_effect
       (ops : List Operation)
       (state : PreSail.SequentialState RegisterType Sail.trivialChoiceSource)
