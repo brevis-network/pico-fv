@@ -54,12 +54,14 @@ namespace Equivalence
     -- lemmas, to `branch_equivalence`, which does the rest. The checked
     -- theorems, in decoded form, follow them.
     --
-    -- Lean unfolds the type of a hypothesis it elaborates as an argument, bare
-    -- or as `@h`: seconds each time for `bus_row_wf_asm` and for the bus
-    -- hypotheses' `operation_list_effect`, and more for an application such as
-    -- `h_all_wf row h_row`. The proofs pass these hypotheses as
-    -- `(by clear * - h; assumption)`, which matches the type as it stands, and
-    -- specialise `h_all_wf` with `obtain`, which unfolds it once.
+    -- Lean unfolds the type of a hypothesis it elaborates as an argument:
+    -- twice when it is passed bare and once as `@h`, so the proofs pass
+    -- hypotheses as `@h`. Each unfolding takes seconds for `bus_row_wf_asm`
+    -- and for the bus hypotheses' `operation_list_effect`, and an application
+    -- such as `h_all_wf row h_row` costs the same. The proofs pass these
+    -- hypotheses as `(by clear * - h; assumption)`, which matches the type as
+    -- it stands, and specialise `h_all_wf` with `obtain`, which unfolds it
+    -- once where `have` unfolds it twice.
     -- ========================================================================
 
     /-- A branch row's flags and selectors, as its opcode fixes them
