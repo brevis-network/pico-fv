@@ -54,14 +54,15 @@ namespace Equivalence
     -- lemmas, to `branch_equivalence`, which does the rest. The checked
     -- theorems, in decoded form, follow them.
     --
-    -- Lean unfolds the type of a hypothesis it elaborates as an argument:
-    -- twice when it is passed bare and once as `@h`, so the proofs pass
-    -- hypotheses as `@h`. Each unfolding takes seconds for `bus_row_wf_asm`
-    -- and for the bus hypotheses' `operation_list_effect`, and an application
-    -- such as `h_all_wf row h_row` costs the same. The proofs pass these
-    -- hypotheses as `(by clear * - h; assumption)`, which matches the type as
-    -- it stands, and specialise `h_all_wf` with `obtain`, which unfolds it
-    -- once where `have` unfolds it twice.
+    -- Lean unfolds the type of a hypothesis it elaborates as an argument.
+    -- Passed bare, a `∀` such as `h_all_wf` is unfolded once and any other
+    -- type twice; passed as `@h`, a `∀` not at all and any other type once.
+    -- Each unfolding takes seconds for `bus_row_wf_asm` and for the bus
+    -- hypotheses' `operation_list_effect`, and an application such as
+    -- `h_all_wf row h_row` costs the same. So the proofs pass the `∀`
+    -- hypotheses as `@h` and the others as `(by clear * - h; assumption)`,
+    -- which matches the type as it stands, and specialise `h_all_wf` with
+    -- `obtain`, which unfolds it once where `have` unfolds it twice.
     -- ========================================================================
 
     /-- A branch row's flags and selectors, as its opcode fixes them
@@ -180,14 +181,14 @@ namespace Equivalence
       | true =>
         simp only [if_true]
         rw [← h_op_c]
-        exact branch_taken_next_pc air row h_row h_is_real h_all_wf h_all_constraints
-          pico_assumptions h_branch_sum (by simpa using h_taken)
+        exact branch_taken_next_pc air row h_row h_is_real @h_all_wf @h_all_constraints
+          @pico_assumptions h_branch_sum (by simpa using h_taken)
           (by rw [eq_c0, eq_c1, eq_cs]; exact h_bounds.1)
           (by rw [eq_c0, eq_c1, eq_cs]; exact h_bounds.2)
       | false =>
         simp only [Bool.false_eq_true, if_false]
-        exact branch_not_taken_next_pc air row h_row h_is_real h_all_wf h_all_constraints
-          pico_assumptions (by simpa using h_taken) h_jal h_jalr
+        exact branch_not_taken_next_pc air row h_row h_is_real @h_all_wf @h_all_constraints
+          @pico_assumptions (by simpa using h_taken) h_jal h_jalr
           (is_halt_eq_zero_of_no_ecall air row h_ecall (h_all_constraints row h_row))
 
     /-- The part of a branch theorem that does not depend on the comparison. A branch's Sail
