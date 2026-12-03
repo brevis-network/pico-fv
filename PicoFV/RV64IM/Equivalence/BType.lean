@@ -60,9 +60,10 @@ namespace Equivalence
     -- Each unfolding takes seconds for `bus_row_wf_asm` and for the bus
     -- hypotheses' `operation_list_effect`, and an application such as
     -- `h_all_wf row h_row` costs the same. So the proofs pass the `∀`
-    -- hypotheses as `@h` and the others as `(by clear * - h; assumption)`,
-    -- which matches the type as it stands, and specialise `h_all_wf` with
-    -- `obtain`, which unfolds it once where `have` unfolds it twice.
+    -- hypotheses as `@h`, and `h_wf` and the bus hypotheses as
+    -- `(by clear * - h; assumption)`, which matches the type as it stands,
+    -- and specialise `h_all_wf` with `obtain`, which unfolds it once where
+    -- `have` unfolds it twice.
     -- ========================================================================
 
     /-- A branch row's flags and selectors, as its opcode fixes them
