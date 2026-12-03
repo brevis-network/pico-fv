@@ -103,9 +103,8 @@ namespace Equivalence
     private lemma branch_offset
       [Field ExtF]
       (air : Valid_CpuChip FKB ExtF) (row : ℕ) (bo : bop)
-      (h_row : row ≤ air.last_row)
       (h_is_real : air.cols.is_real row 0 = 1)
-      (h_all_wf : ∀ row ≤ air.last_row, bus_row_wf_asm (bus_row air row))
+      (h_wf : bus_row_wf_asm (bus_row air row))
       (h_constraints : CpuChip.Extraction.allHold air row)
       (h_opcode : air.cols.instruction.opcode row 0 = Transpiler.opcode_of_bop bo)
       (h_imm_c : air.cols.opcode_selector.imm_c row 0 = 1)
@@ -116,7 +115,6 @@ namespace Equivalence
         air.cols.instruction.op_c_sign row 0 = (Transpiler.imm_operand imm' true)[2] ∧
         U64w.toBV (op_c_value air row) = BitVec.signExtend 64 imm'
     := by
-      obtain h_wf := h_all_wf row h_row
       have h_prog :=
         program_bus_operand_properties air row h_is_real (by clear * - h_wf; assumption)
       clear h_wf
@@ -247,7 +245,8 @@ namespace Equivalence
         branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
           (by cases bo <;> rfl) (by cases bo <;> rfl)
       obtain ⟨ imm', eq_c0, eq_c1, eq_cs, h_op_c ⟩ :=
-        branch_offset air row bo h_row h_is_real @h_all_wf h_constraints h_opcode h_imm_c
+        branch_offset air row bo h_is_real (by clear * - h_wf; assumption) h_constraints
+          h_opcode h_imm_c
       -- `op_a` keeps the value it read, so the branch writes no register.
       have h_kept := op_a_kept air row h_constraints (by rw [h_branch_sum, h_store]; norm_num)
       have h_a_value :
@@ -913,7 +912,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row @h_is_real (by clear * - h_wf; assumption)
       rw [h_opcode] at h_from
       cases bo <;>
       · obtain ⟨ imm, rs2, rs1, rfl ⟩ := h_from
