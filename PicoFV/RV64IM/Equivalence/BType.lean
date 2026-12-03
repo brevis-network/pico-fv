@@ -53,17 +53,6 @@ namespace Equivalence
     -- row's taken bit from the comparison bits and hands it, with its Sail
     -- lemmas, to `branch_equivalence`, which does the rest. The checked
     -- theorems, in decoded form, follow them.
-    --
-    -- Lean unfolds the type of a hypothesis it elaborates as an argument.
-    -- Passed bare, a `∀` such as `h_all_wf` is unfolded once and any other
-    -- type twice; passed as `@h`, a `∀` not at all and any other type once.
-    -- Each unfolding takes seconds for `bus_row_wf_asm` and for the bus
-    -- hypotheses' `operation_list_effect`, and an application such as
-    -- `h_all_wf row h_row` costs the same. So the proofs pass the `∀`
-    -- hypotheses as `@h`, and `h_wf` and the bus hypotheses as
-    -- `(by clear * - h; assumption)`, which matches the type as it stands,
-    -- and specialise `h_all_wf` with `obtain`, which unfolds it once where
-    -- `have` unfolds it twice.
     -- ========================================================================
 
     /-- A branch row's flags and selectors, as its opcode fixes them
@@ -95,8 +84,7 @@ namespace Equivalence
         class_selectors_of_opcode op.val
     := by
       obtain ⟨ h_sel, h_imm_b, h_imm_c ⟩ :=
-        selector_exclusivity air row h_is_real
-          (bus_row_reads_asm_of_wf_asm (by clear * - h_wf; assumption))
+        selector_exclusivity air row h_is_real (bus_row_reads_asm_of_wf_asm h_wf)
       rw [h_opcode] at h_sel h_imm_b h_imm_c
       exact ⟨ h_imm_b 0 h_b, h_imm_c 1 h_c, h_sel ⟩
 
@@ -119,9 +107,7 @@ namespace Equivalence
         air.cols.instruction.op_c_sign row 0 = (Transpiler.imm_operand imm' true)[2] ∧
         U64w.toBV (op_c_value air row) = BitVec.signExtend 64 imm'
     := by
-      have h_prog :=
-        program_bus_operand_properties air row h_is_real (by clear * - h_wf; assumption)
-      clear h_wf
+      have h_prog := program_bus_operand_properties air row h_is_real h_wf
       obtain ⟨ instr, pc_value, data, props, -, -, h_eq, h_eq_entry, - ⟩ := h_prog
       have h_decoded := ProgramBusEntry.operand_properties_inversion h_eq h_eq_entry
       rw [deserialise_program_bus_entry] at h_decoded
@@ -182,14 +168,14 @@ namespace Equivalence
       | true =>
         simp only [if_true]
         rw [← h_op_c]
-        exact branch_taken_next_pc air row h_row h_is_real @h_all_wf @h_all_constraints
-          @pico_assumptions h_branch_sum (by simpa using h_taken)
+        exact branch_taken_next_pc air row h_row h_is_real h_all_wf h_all_constraints
+          pico_assumptions h_branch_sum (by simpa using h_taken)
           (by rw [eq_c0, eq_c1, eq_cs]; exact h_bounds.1)
           (by rw [eq_c0, eq_c1, eq_cs]; exact h_bounds.2)
       | false =>
         simp only [Bool.false_eq_true, if_false]
-        exact branch_not_taken_next_pc air row h_row h_is_real @h_all_wf @h_all_constraints
-          @pico_assumptions (by simpa using h_taken) h_jal h_jalr
+        exact branch_not_taken_next_pc air row h_row h_is_real h_all_wf h_all_constraints
+          pico_assumptions (by simpa using h_taken) h_jal h_jalr
           (is_halt_eq_zero_of_no_ecall air row h_ecall (h_all_constraints row h_row))
 
     /-- The part of a branch theorem that does not depend on the comparison. A branch's Sail
@@ -243,31 +229,29 @@ namespace Equivalence
       execute_instruction (instruction.BTYPE (imm, rs2, rs1, bo)) state =
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
-      obtain h_wf := h_all_wf row h_row
+      have h_wf := h_all_wf row h_row
       have h_constraints := h_all_constraints row h_row
       obtain ⟨ h_imm_b, h_imm_c, - ⟩ :=
-        branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
+        branch_row_selectors air row h_is_real h_wf h_opcode
           (by cases bo <;> rfl) (by cases bo <;> rfl)
       obtain ⟨ imm', eq_c0, eq_c1, eq_cs, h_op_c ⟩ :=
-        branch_offset air row bo h_is_real (by clear * - h_wf; assumption) h_constraints
-          h_opcode h_imm_c
+        branch_offset air row bo h_is_real h_wf h_constraints h_opcode h_imm_c
       -- `op_a` keeps the value it read, so the branch writes no register.
       have h_kept := op_a_kept air row h_constraints (by rw [h_branch_sum, h_store]; norm_num)
       have h_a_value :
           U64w.toBV (op_a_value air row) = U64w.toBV (op_a_prev_value air row) := by
         simp [op_a_value, op_a_prev_value, h_kept.1, h_kept.2.1, h_kept.2.2.1, h_kept.2.2.2]
-      have h_next := branch_next_pc air row h_row h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions h_ecall h_jal h_jalr h_branch_sum eq_c0 eq_c1 eq_cs h_op_c
+      have h_next := branch_next_pc air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_ecall h_jal h_jalr h_branch_sum eq_c0 eq_c1 eq_cs h_op_c
         (decide (cond (U64w.toBV (op_a_value air row)) (U64w.toBV (op_b_value air row))))
         (by simp only [decide_eq_true_eq]; exact h_taken)
       simp only [decide_eq_true_eq] at h_next
-      have h_align := next_pc_mod_four_eq_zero air row h_row h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions
+      have h_align := next_pc_mod_four_eq_zero air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions
       -- The row's messages, as operations on the Sail state.
-      have h_ops := CPU_bus_operations_eq_of_imm_c_eq_one air row h_is_real
-        (by clear * - h_wf; assumption) h_imm_b h_imm_c
-        (by cases bo <;> simp [mem_width_of_opcode, h_opcode, Transpiler.opcode_of_bop])
-      rw [h_ops] at h_bus_hypotheses ⊢
+      rw [CPU_bus_operations_eq_of_imm_c_eq_one air row h_is_real h_wf h_imm_b h_imm_c
+            (by cases bo <;> simp [mem_width_of_opcode, h_opcode, Transpiler.opcode_of_bop])]
+        at h_bus_hypotheses ⊢
       extract_lets rs1 rs2 imm
       rw [show imm = imm' by
             simp only [imm, h_op_c]; exact setWidth_signExtend_self imm' (by norm_num)]
@@ -324,10 +308,9 @@ namespace Equivalence
       execute_instruction (instruction.BTYPE (imm, rs2, rs1, bop.BEQ)) state =
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
-      obtain h_wf := h_all_wf row h_row
+      have h_wf := h_all_wf row h_row
       obtain ⟨ -, -, h_s ⟩ :=
-        branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
-          (by rfl) (by rfl)
+        branch_row_selectors air row h_is_real h_wf h_opcode (by rfl) (by rfl)
       simp [class_selectors_of_opcode] at h_s
       obtain ⟨ h_ecall, -, h_store, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu,
                h_jalr, h_jal ⟩ := h_s
@@ -338,8 +321,7 @@ namespace Equivalence
             air.cols.opcode_selector.is_bgeu row 0 = 1 := by
         rw [h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]; norm_num
       -- The comparison bits, unsigned (opcode 265).
-      have h_cmp :=
-        (branch_compare_spec air row h_is_real (by clear * - h_wf; assumption) h_branch_sum).2
+      have h_cmp := (branch_compare_spec air row h_is_real h_wf h_branch_sum).2
         (by rw [h_blt, h_bge]; norm_num)
       simp [RV64IM_Interactions.ALUBus.Spec] at h_cmp
       have h_lt_bit : air.cols.a_lt_b row 0 =
@@ -374,12 +356,12 @@ namespace Equivalence
             have h_gt1 : air.cols.a_gt_b row 0 = 1 := by
               rw [h_gt_bit, if_pos (by simp [BitVec.ult]; omega)]
             simp [branch_taken, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu, h_lt0, h_gt1]
-      exact branch_equivalence air row .BEQ @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode @h_ecall @h_store @h_jalr @h_jal @h_branch_sum
+      exact branch_equivalence air row .BEQ h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode h_ecall h_store h_jalr h_jal h_branch_sum
         OpcodeSpec.RV64.spec_BEQ (fun a b => a = b)
         (fun _ _ _ _ _ _ => by simp [OpcodeSpec.RV64.spec_BEQ])
         OpcodeSpec.RV64.execute_BEQ_equiv h_taken
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+        h_bus_hypotheses risc_v_assumptions
 
     /-- `equivalence_BNE` in column form: for a row of opcode 19, Sail's step on the `BNE`
         whose registers and offset are read off the row's columns equals the row's effect. -/
@@ -403,10 +385,9 @@ namespace Equivalence
       execute_instruction (instruction.BTYPE (imm, rs2, rs1, bop.BNE)) state =
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
-      obtain h_wf := h_all_wf row h_row
+      have h_wf := h_all_wf row h_row
       obtain ⟨ -, -, h_s ⟩ :=
-        branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
-          (by rfl) (by rfl)
+        branch_row_selectors air row h_is_real h_wf h_opcode (by rfl) (by rfl)
       simp [class_selectors_of_opcode] at h_s
       obtain ⟨ h_ecall, -, h_store, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu,
                h_jalr, h_jal ⟩ := h_s
@@ -417,8 +398,7 @@ namespace Equivalence
             air.cols.opcode_selector.is_bgeu row 0 = 1 := by
         rw [h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]; norm_num
       -- The comparison bits, unsigned (opcode 265).
-      have h_cmp :=
-        (branch_compare_spec air row h_is_real (by clear * - h_wf; assumption) h_branch_sum).2
+      have h_cmp := (branch_compare_spec air row h_is_real h_wf h_branch_sum).2
         (by rw [h_blt, h_bge]; norm_num)
       simp [RV64IM_Interactions.ALUBus.Spec] at h_cmp
       have h_lt_bit : air.cols.a_lt_b row 0 =
@@ -452,12 +432,12 @@ namespace Equivalence
             have h_gt1 : air.cols.a_gt_b row 0 = 1 := by
               rw [h_gt_bit, if_pos (by simp [BitVec.ult]; omega)]
             simp [branch_taken, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu, h_lt0, h_gt1]
-      exact branch_equivalence air row .BNE @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode @h_ecall @h_store @h_jalr @h_jal @h_branch_sum
+      exact branch_equivalence air row .BNE h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode h_ecall h_store h_jalr h_jal h_branch_sum
         OpcodeSpec.RV64.spec_BNE (fun a b => ¬ a = b)
         (fun _ _ _ _ _ _ => by simp [OpcodeSpec.RV64.spec_BNE])
         OpcodeSpec.RV64.execute_BNE_equiv (by rw [ite_not]; exact h_taken)
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+        h_bus_hypotheses risc_v_assumptions
 
     /-- `equivalence_BLT` in column form: for a row of opcode 20, Sail's step on the `BLT`
         whose registers and offset are read off the row's columns equals the row's effect. -/
@@ -481,10 +461,9 @@ namespace Equivalence
       execute_instruction (instruction.BTYPE (imm, rs2, rs1, bop.BLT)) state =
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
-      obtain h_wf := h_all_wf row h_row
+      have h_wf := h_all_wf row h_row
       obtain ⟨ -, -, h_s ⟩ :=
-        branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
-          (by rfl) (by rfl)
+        branch_row_selectors air row h_is_real h_wf h_opcode (by rfl) (by rfl)
       simp [class_selectors_of_opcode] at h_s
       obtain ⟨ h_ecall, -, h_store, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu,
                h_jalr, h_jal ⟩ := h_s
@@ -495,8 +474,7 @@ namespace Equivalence
             air.cols.opcode_selector.is_bgeu row 0 = 1 := by
         rw [h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]; norm_num
       -- The comparison bits, signed (opcode 264).
-      have h_cmp :=
-        (branch_compare_spec air row h_is_real (by clear * - h_wf; assumption) h_branch_sum).1
+      have h_cmp := (branch_compare_spec air row h_is_real h_wf h_branch_sum).1
         (by rw [h_blt, h_bge]; norm_num)
       simp [RV64IM_Interactions.ALUBus.Spec] at h_cmp
       have h_lt_bit : air.cols.a_lt_b row 0 =
@@ -508,12 +486,12 @@ namespace Equivalence
               simp [branch_taken, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]]
         rw [h_lt_bit]
         simp [BitVec.slt]
-      exact branch_equivalence air row .BLT @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode @h_ecall @h_store @h_jalr @h_jal @h_branch_sum
+      exact branch_equivalence air row .BLT h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode h_ecall h_store h_jalr h_jal h_branch_sum
         OpcodeSpec.RV64.spec_BLT (fun a b => a.toInt < b.toInt)
         (fun _ _ _ _ _ _ => by simp [OpcodeSpec.RV64.spec_BLT])
         OpcodeSpec.RV64.execute_BLT_equiv (by simpa using h_taken)
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+        h_bus_hypotheses risc_v_assumptions
 
     /-- `equivalence_BGE` in column form: for a row of opcode 21, Sail's step on the `BGE`
         whose registers and offset are read off the row's columns equals the row's effect. -/
@@ -537,10 +515,9 @@ namespace Equivalence
       execute_instruction (instruction.BTYPE (imm, rs2, rs1, bop.BGE)) state =
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
-      obtain h_wf := h_all_wf row h_row
+      have h_wf := h_all_wf row h_row
       obtain ⟨ -, -, h_s ⟩ :=
-        branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
-          (by rfl) (by rfl)
+        branch_row_selectors air row h_is_real h_wf h_opcode (by rfl) (by rfl)
       simp [class_selectors_of_opcode] at h_s
       obtain ⟨ h_ecall, -, h_store, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu,
                h_jalr, h_jal ⟩ := h_s
@@ -551,8 +528,7 @@ namespace Equivalence
             air.cols.opcode_selector.is_bgeu row 0 = 1 := by
         rw [h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]; norm_num
       -- The comparison bits, signed (opcode 264).
-      have h_cmp :=
-        (branch_compare_spec air row h_is_real (by clear * - h_wf; assumption) h_branch_sum).1
+      have h_cmp := (branch_compare_spec air row h_is_real h_wf h_branch_sum).1
         (by rw [h_blt, h_bge]; norm_num)
       simp [RV64IM_Interactions.ALUBus.Spec] at h_cmp
       have h_lt_bit : air.cols.a_lt_b row 0 =
@@ -570,12 +546,12 @@ namespace Equivalence
               if_pos (by simp only [BitVec.slt, decide_eq_true_eq]
                          simpa using Int.not_le.mp h_ge)]
           norm_num
-      exact branch_equivalence air row .BGE @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode @h_ecall @h_store @h_jalr @h_jal @h_branch_sum
+      exact branch_equivalence air row .BGE h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode h_ecall h_store h_jalr h_jal h_branch_sum
         OpcodeSpec.RV64.spec_BGE (fun a b => a.toInt ≥ b.toInt)
         (fun _ _ _ _ _ _ => by simp [OpcodeSpec.RV64.spec_BGE])
         OpcodeSpec.RV64.execute_BGE_equiv (by simpa using h_taken)
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+        h_bus_hypotheses risc_v_assumptions
 
     /-- `equivalence_BLTU` in column form: for a row of opcode 22, Sail's step on the `BLTU`
         whose registers and offset are read off the row's columns equals the row's effect. -/
@@ -599,10 +575,9 @@ namespace Equivalence
       execute_instruction (instruction.BTYPE (imm, rs2, rs1, bop.BLTU)) state =
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
-      obtain h_wf := h_all_wf row h_row
+      have h_wf := h_all_wf row h_row
       obtain ⟨ -, -, h_s ⟩ :=
-        branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
-          (by rfl) (by rfl)
+        branch_row_selectors air row h_is_real h_wf h_opcode (by rfl) (by rfl)
       simp [class_selectors_of_opcode] at h_s
       obtain ⟨ h_ecall, -, h_store, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu,
                h_jalr, h_jal ⟩ := h_s
@@ -613,8 +588,7 @@ namespace Equivalence
             air.cols.opcode_selector.is_bgeu row 0 = 1 := by
         rw [h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]; norm_num
       -- The comparison bits, unsigned (opcode 265).
-      have h_cmp :=
-        (branch_compare_spec air row h_is_real (by clear * - h_wf; assumption) h_branch_sum).2
+      have h_cmp := (branch_compare_spec air row h_is_real h_wf h_branch_sum).2
         (by rw [h_blt, h_bge]; norm_num)
       simp [RV64IM_Interactions.ALUBus.Spec] at h_cmp
       have h_lt_bit : air.cols.a_lt_b row 0 =
@@ -626,12 +600,12 @@ namespace Equivalence
               simp [branch_taken, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]]
         rw [h_lt_bit]
         simp [BitVec.ult]
-      exact branch_equivalence air row .BLTU @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode @h_ecall @h_store @h_jalr @h_jal @h_branch_sum
+      exact branch_equivalence air row .BLTU h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode h_ecall h_store h_jalr h_jal h_branch_sum
         OpcodeSpec.RV64.spec_BLTU (fun a b => a.toNat < b.toNat)
         (fun _ _ _ _ _ _ => by simp [OpcodeSpec.RV64.spec_BLTU])
         OpcodeSpec.RV64.execute_BLTU_equiv (by simpa using h_taken)
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+        h_bus_hypotheses risc_v_assumptions
 
     /-- `equivalence_BGEU` in column form: for a row of opcode 23, Sail's step on the `BGEU`
         whose registers and offset are read off the row's columns equals the row's effect. -/
@@ -655,10 +629,9 @@ namespace Equivalence
       execute_instruction (instruction.BTYPE (imm, rs2, rs1, bop.BGEU)) state =
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
-      obtain h_wf := h_all_wf row h_row
+      have h_wf := h_all_wf row h_row
       obtain ⟨ -, -, h_s ⟩ :=
-        branch_row_selectors air row h_is_real (by clear * - h_wf; assumption) h_opcode
-          (by rfl) (by rfl)
+        branch_row_selectors air row h_is_real h_wf h_opcode (by rfl) (by rfl)
       simp [class_selectors_of_opcode] at h_s
       obtain ⟨ h_ecall, -, h_store, h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu,
                h_jalr, h_jal ⟩ := h_s
@@ -669,8 +642,7 @@ namespace Equivalence
             air.cols.opcode_selector.is_bgeu row 0 = 1 := by
         rw [h_beq, h_bne, h_blt, h_bge, h_bltu, h_bgeu]; norm_num
       -- The comparison bits, unsigned (opcode 265).
-      have h_cmp :=
-        (branch_compare_spec air row h_is_real (by clear * - h_wf; assumption) h_branch_sum).2
+      have h_cmp := (branch_compare_spec air row h_is_real h_wf h_branch_sum).2
         (by rw [h_blt, h_bge]; norm_num)
       simp [RV64IM_Interactions.ALUBus.Spec] at h_cmp
       have h_lt_bit : air.cols.a_lt_b row 0 =
@@ -685,12 +657,12 @@ namespace Equivalence
           norm_num
         · rw [if_neg h_ge, h_lt_bit, if_pos (by simp [BitVec.ult]; omega)]
           norm_num
-      exact branch_equivalence air row .BGEU @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode @h_ecall @h_store @h_jalr @h_jal @h_branch_sum
+      exact branch_equivalence air row .BGEU h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode h_ecall h_store h_jalr h_jal h_branch_sum
         OpcodeSpec.RV64.spec_BGEU (fun a b => a.toNat ≥ b.toNat)
         (fun _ _ _ _ _ _ => by simp [OpcodeSpec.RV64.spec_BGEU])
         OpcodeSpec.RV64.execute_BGEU_equiv (by simpa using h_taken)
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+        h_bus_hypotheses risc_v_assumptions
 
     -- ========================================================================
     -- The checked branch theorems, in decoded form: each takes the branch and
@@ -755,9 +727,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BEQ_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+      exact equivalence_BEQ_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BNE (opcode 19, `bop.BNE`): for every `BNE` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -783,9 +754,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BNE_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+      exact equivalence_BNE_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BLT (opcode 20, `bop.BLT`): for every `BLT` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -811,9 +781,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BLT_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+      exact equivalence_BLT_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BGE (opcode 21, `bop.BGE`): for every `BGE` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -839,9 +808,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BGE_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+      exact equivalence_BGE_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BLTU (opcode 22, `bop.BLTU`): for every `BLTU` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -867,9 +835,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BLTU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+      exact equivalence_BLTU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BGEU (opcode 23, `bop.BGEU`): for every `BGEU` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -895,9 +862,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BGEU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode
-        (by clear * - h_bus_hypotheses; assumption) @risc_v_assumptions
+      exact equivalence_BGEU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- The branch theorems' decoding hypothesis holds on every real row of a branch opcode:
         there the Program table's promise (in `bus_row_wf_asm`) gives a branch of the opcode's
@@ -916,7 +882,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real (by clear * - h_wf; assumption)
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       cases bo <;>
       · obtain ⟨ imm, rs2, rs1, rfl ⟩ := h_from

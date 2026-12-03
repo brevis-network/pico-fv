@@ -616,11 +616,6 @@ namespace Equivalence
     -- The checked store theorems, in decoded form: each takes the store and an
     -- address whose decoding (`Transpiler.transpile_op`, at multiplicity 1)
     -- is the row's Program message, and is proved from its column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- What a store's decoding says about the row: it is real, its opcode is the width's, its
@@ -686,8 +681,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         store_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 15 := by simpa using h_opc
-      exact equivalence_SB_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_SB_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for SH (opcode 16, `instruction.STORE` of width 2): for every `SH`
         instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -715,8 +710,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         store_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 16 := by simpa using h_opc
-      exact equivalence_SH_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_SH_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for SW (opcode 17, `instruction.STORE` of width 4): for every `SW`
         instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -744,8 +739,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         store_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 17 := by simpa using h_opc
-      exact equivalence_SW_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_SW_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for SD (opcode 47, `instruction.STORE` of width 8): for every `SD`
         instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -773,8 +768,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         store_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 47 := by simpa using h_opc
-      exact equivalence_SD_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_SD_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- The store theorems' decoding hypothesis holds on every real row of a store opcode: there
         the Program table's promise (in `bus_row_wf_asm`) gives a store of the opcode's width and
@@ -795,7 +790,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       rcases h_wd with ⟨ rfl, rfl ⟩ | ⟨ rfl, rfl ⟩ | ⟨ rfl, rfl ⟩ | ⟨ rfl, rfl ⟩ <;>
       · obtain ⟨ imm, rs2, rs1, rfl ⟩ := h_from

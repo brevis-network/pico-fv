@@ -100,6 +100,12 @@ namespace MemoryUnalignedChip.Spec
 
   /-! ### The access side -/
 
+  section
+
+  -- Six lemmas of this section, on the access and the dispatch side, hold by `rfl`, which has
+  -- to unfold this definition.
+  unseal RV64IM.operation_list_effect
+
   /-- The read and write back of one double word at `A`. -/
   private lemma access2_effect (s : SailState) (A : ℕ) (P V : BitVec 64) (Bp Bv : ℕ → BitVec 8)
       (hP : ∀ i < 8, P.extractLsb' (8 * i) 8 = Bp i)
@@ -277,6 +283,8 @@ namespace MemoryUnalignedChip.Spec
           else s.mem[k]? :=
     ⟨ by simp [RV64IM.operation_list_effect, RV64IM.operation_effect], write8 s.mem addr y, rfl,
       fun k => write8_get _ _ _ _ ⟩
+
+  end
 
   /-! ### Both sides together -/
 

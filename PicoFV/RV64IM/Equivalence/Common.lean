@@ -494,8 +494,7 @@ namespace Equivalence
         (`imm_b_eq_zero_of_imm_c_eq_zero`), so the caller does not supply it.
 
         The whole close is one lemma, with no other lemma about the row applied in the
-        instruction file, because each application of a lemma about a CPU-chip row costs the
-        instruction file several seconds to elaborate. -/
+        instruction file. -/
     lemma eq_operation_list_effect_state_of_reg_reg
       [Field ExtF]
       {state : PreSail.SequentialState RegisterType Sail.trivialChoiceSource}
@@ -987,9 +986,8 @@ namespace Equivalence
         (ProgramBusEntry.deserialise (program_bus_entry air row)).decoded_from instr addr
           (air.cols.instruction.opcode row 0).val
     := by
-      -- `@h_wf`: passed bare, Lean unfolds the bus assumption while elaborating it.
       obtain ⟨ instr, addr, data, props, h_al, h_lt, h_trans, h_deser, - ⟩ :=
-        program_bus_operand_properties air row @h_is_real @h_wf
+        program_bus_operand_properties air row h_is_real h_wf
       have h_from := ProgramBusEntry.operand_properties_inversion h_trans h_deser
       have h_data : program_bus_entry air row = data :=
         (ProgramBusEntryInstance.inv_ser_deser (program_bus_entry air row)).symm.trans

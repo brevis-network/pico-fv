@@ -57,11 +57,6 @@ namespace Equivalence
     -- The checked load theorems, in decoded form: each takes the load and an
     -- address whose decoding (`Transpiler.transpile_op`, at multiplicity 1)
     -- is the row's Program message, and is proved from its column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- What a load's decoding says about the row: it is real, its opcode is the signedness's and
@@ -129,8 +124,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         load_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 10 := by simpa using h_opc
-      exact equivalence_LB_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_LB_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for LH (opcode 11, `instruction.LOAD` of width 2, sign-extended): for every
         `LH` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -158,8 +153,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         load_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 11 := by simpa using h_opc
-      exact equivalence_LH_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_LH_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for LW (opcode 12, `instruction.LOAD` of width 4, sign-extended): for every
         `LW` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -187,8 +182,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         load_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 12 := by simpa using h_opc
-      exact equivalence_LW_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_LW_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for LBU (opcode 13, `instruction.LOAD` of width 1, zero-extended): for every
         `LBU` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -216,8 +211,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         load_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 13 := by simpa using h_opc
-      exact equivalence_LBU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_LBU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for LHU (opcode 14, `instruction.LOAD` of width 2, zero-extended): for every
         `LHU` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -245,8 +240,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         load_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 14 := by simpa using h_opc
-      exact equivalence_LHU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_LHU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for LWU (opcode 45, `instruction.LOAD` of width 4, zero-extended): for every
         `LWU` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -274,8 +269,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         load_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 45 := by simpa using h_opc
-      exact equivalence_LWU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_LWU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for LD (opcode 46, `instruction.LOAD` of width 8, no extension): for every
         `LD` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -303,8 +298,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opc, rfl, rfl, rfl ⟩ :=
         load_decoded air row (h_all_constraints row h_row) h_decode
       have h_opcode : air.cols.instruction.opcode row 0 = 46 := by simpa using h_opc
-      exact equivalence_LD_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_LD_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- The load theorems' decoding hypothesis holds on every real row of a load opcode: there
         the Program table's promise (in `bus_row_wf_asm`) gives a load of the opcode's signedness
@@ -327,7 +322,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       rcases h_wd with ⟨ rfl, rfl, rfl ⟩ | ⟨ rfl, rfl, rfl ⟩ | ⟨ rfl, rfl, rfl ⟩ |
         ⟨ rfl, rfl, rfl ⟩ | ⟨ rfl, rfl, rfl ⟩ | ⟨ rfl, rfl, rfl ⟩ | ⟨ rfl, rfl, rfl ⟩ <;>

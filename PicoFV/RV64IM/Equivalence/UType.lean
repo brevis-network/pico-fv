@@ -254,11 +254,6 @@ namespace Equivalence
     -- and an address whose decoding (`Transpiler.transpile_op`, at
     -- multiplicity 1) is the row's Program message, and is proved from its
     -- column form. The decoding fixes the operand shape, so neither takes it.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- What a `LUI`'s or an `AUIPC`'s decoding says about the row: it is real, its opcode is 0
@@ -362,8 +357,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opcode, rfl, h_shape, - ⟩ :=
         utype_decoded air row (h_all_constraints row h_row) h_decode
       obtain ⟨ h_op_b, h_op_c ⟩ := h_shape rfl
-      exact equivalence_LUI_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode imm @h_op_b @h_op_c @h_bus_hypotheses
+      exact equivalence_LUI_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode imm h_op_b h_op_c h_bus_hypotheses
 
     /-- Equivalence for AUIPC (opcode 0 with `imm_b = 1` and `imm_c = 1`,
         `instruction.UTYPE (imm, rd, .AUIPC)`): for every `AUIPC` instruction and address
@@ -391,8 +386,8 @@ namespace Equivalence
       obtain ⟨ h_is_real, h_opcode, rfl, -, h_shape ⟩ :=
         utype_decoded air row (h_all_constraints row h_row) h_decode
       obtain ⟨ h_op_b, h_op_c ⟩ := h_shape rfl
-      exact equivalence_AUIPC_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opcode imm @h_op_b @h_op_c @h_bus_hypotheses
+      exact equivalence_AUIPC_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opcode imm h_op_b h_op_c h_bus_hypotheses
 
     /-- The U-type theorems' decoding hypothesis holds, for `LUI` or for `AUIPC`, on every real
         row of opcode 0 with `imm_b = 1`: there the Program table's promise (in
@@ -416,7 +411,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       rcases h_from with ⟨ h_b, - ⟩ | ⟨ h_b, - ⟩ |
         ⟨ -, -, imm, rd, ⟨ rfl, - ⟩ | ⟨ rfl, - ⟩ ⟩

@@ -386,11 +386,6 @@ namespace Equivalence
     -- The checked jump theorems, in decoded form: each takes the jump and an
     -- address whose decoding (`Transpiler.transpile_op`, at multiplicity 1)
     -- is the row's Program message, and is proved from its column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- What a `JAL`'s decoding says about the row: it is real, its opcode is 24, its `op_a`
@@ -486,8 +481,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl ⟩ :=
         jal_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_JAL_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_JAL_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for JALR (opcode 25, `instruction.JALR`): for every `JALR` instruction and
         address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the
@@ -513,8 +508,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         jalr_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_JALR_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_JALR_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- `equivalence_JAL`'s decoding hypothesis holds on every real row of opcode 24: there the
         Program table's promise (in `bus_row_wf_asm`) gives a `JAL` and a 4-aligned address
@@ -532,7 +527,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       obtain ⟨ imm, rd, rfl ⟩ := h_from
       exact ⟨ imm, rd, addr, props, h_al, h_lt, h_dec ⟩
@@ -553,7 +548,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       obtain ⟨ imm, rs1, rd, rfl ⟩ := h_from
       exact ⟨ imm, rs1, rd, addr, props, h_al, h_lt, h_dec ⟩

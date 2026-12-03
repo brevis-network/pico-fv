@@ -1,6 +1,6 @@
 import PicoFV.RV64IM.Equivalence.Common
 
--- About 2.3 times the most any proof here uses (about 436 000), so a proof that stops
+-- Several times the most any proof here uses, so a proof that stops
 -- terminating fails at its theorem instead of at the CI job's time-out.
 set_option maxHeartbeats 1_000_000
 set_option maxRecDepth 1_000_000
@@ -171,11 +171,6 @@ namespace Equivalence
     -- and an address whose decoding (`Transpiler.transpile_op`, at
     -- multiplicity 1) is the row's Program message, and is proved from its
     -- column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- Equivalence for ADDW (opcode 40, `ropw.ADDW`), the 32-bit add: for every `ADDW` instruction
@@ -200,8 +195,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_ADDW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_ADDW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SUBW (opcode 41, `ropw.SUBW`), the 32-bit subtract: for every `SUBW`
         instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity
@@ -225,8 +220,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, -, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SUBW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opc @h_bus_hypotheses
+      exact equivalence_SUBW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opc h_bus_hypotheses
 
     /-- Equivalence for SLLW (opcode 42, `ropw.SLLW`), the 32-bit shift left logical: for every
         `SLLW` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -251,8 +246,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SLLW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SLLW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SRLW (opcode 43, `ropw.SRLW`), the 32-bit shift right logical: for every
         `SRLW` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -277,8 +272,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SRLW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SRLW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SRAW (opcode 44, `ropw.SRAW`), the 32-bit shift right arithmetic: for every
         `SRAW` instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at
@@ -303,8 +298,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SRAW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SRAW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- The `RTYPEW` theorems' decoding hypothesis holds on every real row of an `RTYPEW` opcode
         whose column form's hypotheses hold: the opcode of `op`, and `imm_c = 0` unless `op` is
@@ -326,7 +321,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       have h_imm_c : air.cols.opcode_selector.imm_c row 0 = 0 := by
         by_cases h_sub : op = .SUBW
