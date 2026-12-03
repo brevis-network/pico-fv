@@ -100,9 +100,10 @@ namespace MemoryUnalignedChip.Spec
 
   /-! ### The access side -/
 
-  section AccessSide
+  section
 
-  -- The lemmas of this section hold by `rfl`, which has to unfold this definition.
+  -- Six lemmas of this section, on the access and the dispatch side, hold by `rfl`, which has
+  -- to unfold this definition.
   unseal RV64IM.operation_list_effect
 
   /-- The read and write back of one double word at `A`. -/
@@ -283,7 +284,7 @@ namespace MemoryUnalignedChip.Spec
     ⟨ by simp [RV64IM.operation_list_effect, RV64IM.operation_effect], write8 s.mem addr y, rfl,
       fun k => write8_get _ _ _ _ ⟩
 
-  end AccessSide
+  end
 
   /-! ### Both sides together -/
 
