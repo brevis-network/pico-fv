@@ -306,11 +306,6 @@ namespace Equivalence
     -- and an address whose decoding (`Transpiler.transpile_op`, at
     -- multiplicity 1) is the row's Program message, and is proved from its
     -- column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- Equivalence for ADD (opcode 0, `rop.ADD`), the 64-bit add: for every `ADD` instruction and
@@ -335,8 +330,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_ADD_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_ADD_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SUB (opcode 1, `rop.SUB`), the 64-bit subtract: for every `SUB` instruction
         and address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the
@@ -360,8 +355,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, -, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SUB_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions @h_opc @h_bus_hypotheses
+      exact equivalence_SUB_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions h_opc h_bus_hypotheses
 
     /-- Equivalence for XOR (opcode 2, `rop.XOR`), the bitwise exclusive or: for every `XOR`
         instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity
@@ -385,8 +380,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_XOR_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_XOR_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for OR (opcode 3, `rop.OR`), the bitwise or: for every `OR` instruction and
         address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -410,8 +405,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_OR_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_OR_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for AND (opcode 4, `rop.AND`), the bitwise and: for every `AND` instruction and
         address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -435,8 +430,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_AND_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_AND_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SLL (opcode 5, `rop.SLL`), the shift left logical by the low 6 bits of
         `rs2`: for every `SLL` instruction and address `addr` whose decoding
@@ -461,8 +456,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SLL_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SLL_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SRL (opcode 6, `rop.SRL`), the shift right logical by the low 6 bits of
         `rs2`: for every `SRL` instruction and address `addr` whose decoding
@@ -487,8 +482,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SRL_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SRL_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SRA (opcode 7, `rop.SRA`), the shift right arithmetic by the low 6 bits of
         `rs2`: for every `SRA` instruction and address `addr` whose decoding
@@ -513,8 +508,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SRA_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SRA_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SLT (opcode 8, `rop.SLT`), the signed set-less-than: for every `SLT`
         instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity
@@ -538,8 +533,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SLT_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SLT_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SLTU (opcode 9, `rop.SLTU`), the unsigned set-less-than: for every `SLTU`
         instruction and address `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity
@@ -563,8 +558,8 @@ namespace Equivalence
         (operation_list_effect (CPU_bus_operations air row) state).state
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_c, rfl, rfl, rfl ⟩ := reg_reg_decoded air row h_decode rfl
-      exact equivalence_SLTU_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SLTU_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- The `RTYPE` theorems' decoding hypothesis holds on every real row of an `RTYPE` opcode
         whose column form's hypotheses hold: the opcode of `op`, and `imm_c = 0` unless `op` is
@@ -586,7 +581,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       have h_imm_c : air.cols.opcode_selector.imm_c row 0 = 0 := by
         by_cases h_sub : op = .SUB

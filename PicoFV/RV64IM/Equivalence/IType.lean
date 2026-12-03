@@ -260,11 +260,6 @@ namespace Equivalence
     -- and an address whose decoding (`Transpiler.transpile_op`, at
     -- multiplicity 1) is the row's Program message, and is proved from its
     -- column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- Equivalence for ADDI (opcode 0, `iop.ADDI`): for every `ADDI` instruction and address `addr`
@@ -290,8 +285,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, h_imm_b, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_ADDI_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_b, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_ADDI_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_b, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for XORI (opcode 2, `iop.XORI`): for every `XORI` instruction and address `addr`
         whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's Program
@@ -316,8 +311,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_XORI_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_XORI_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for ORI (opcode 3, `iop.ORI`): for every `ORI` instruction and address `addr`
         whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's Program
@@ -342,8 +337,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_ORI_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_ORI_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for ANDI (opcode 4, `iop.ANDI`): for every `ANDI` instruction and address `addr`
         whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's Program
@@ -368,8 +363,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_ANDI_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_ANDI_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SLTI (opcode 8, `iop.SLTI`), the signed set-less-than against an immediate:
         for every `SLTI` instruction and address `addr` whose decoding
@@ -395,8 +390,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_SLTI_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SLTI_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SLTIU (opcode 9, `iop.SLTIU`), the unsigned set-less-than against an
         immediate: for every `SLTIU` instruction and address `addr` whose decoding
@@ -422,8 +417,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_SLTIU_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SLTIU_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- The I-type theorems' decoding hypothesis holds on every real row of an I-type opcode with
         `imm_c = 1`, and `imm_b = 0` for `ADDI`'s opcode 0, which `LUI` and `AUIPC` share with
@@ -445,7 +440,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode, deserialise_program_bus_entry] at h_from
       cases op <;>
       simp [ProgramBusEntry.decoded_from, Transpiler.opcode_of_iop, h_imm_b, h_imm_c]

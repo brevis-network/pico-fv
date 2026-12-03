@@ -987,9 +987,8 @@ namespace Equivalence
         (ProgramBusEntry.deserialise (program_bus_entry air row)).decoded_from instr addr
           (air.cols.instruction.opcode row 0).val
     := by
-      -- `@h_wf`: passed bare, Lean unfolds the bus assumption while elaborating it.
       obtain ⟨ instr, addr, data, props, h_al, h_lt, h_trans, h_deser, - ⟩ :=
-        program_bus_operand_properties air row @h_is_real @h_wf
+        program_bus_operand_properties air row h_is_real h_wf
       have h_from := ProgramBusEntry.operand_properties_inversion h_trans h_deser
       have h_data : program_bus_entry air row = data :=
         (ProgramBusEntryInstance.inv_ser_deser (program_bus_entry air row)).symm.trans

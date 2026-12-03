@@ -163,11 +163,6 @@ namespace Equivalence
     -- and an address whose decoding (`Transpiler.transpile_op`, at
     -- multiplicity 1) is the row's Program message, and is proved from its
     -- column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- Equivalence for SLLIW (opcode 42, `sopw.SLLIW`), the 32-bit shift left logical by an
@@ -194,8 +189,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_SLLIW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SLLIW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SRLIW (opcode 43, `sopw.SRLIW`), the 32-bit shift right logical by an
         immediate: for every `SRLIW` instruction and address `addr` whose decoding
@@ -221,8 +216,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_SRLIW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SRLIW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- Equivalence for SRAIW (opcode 44, `sopw.SRAIW`), the 32-bit shift right arithmetic by an
         immediate: for every `SRAIW` instruction and address `addr` whose decoding
@@ -248,8 +243,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opc, -, h_imm_c, rfl, rfl, rfl ⟩ :=
         reg_imm_decoded air row h_decode rfl (by norm_num)
-      exact equivalence_SRAIW_row air row @h_row @h_is_real @h_all_wf @h_all_constraints
-        @pico_assumptions ⟨ h_opc, h_imm_c ⟩ @h_bus_hypotheses
+      exact equivalence_SRAIW_row air row h_row h_is_real h_all_wf h_all_constraints
+        pico_assumptions ⟨ h_opc, h_imm_c ⟩ h_bus_hypotheses
 
     /-- The `SHIFTIWOP` theorems' decoding hypothesis holds on every real row of a `SHIFTIWOP`
         opcode with `imm_c = 1`, which tells the shift from `SLLW`, `SRLW` and `SRAW`: there the
@@ -270,7 +265,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode, deserialise_program_bus_entry] at h_from
       cases op <;>
       simp [ProgramBusEntry.decoded_from, Transpiler.opcode_of_sopw, h_imm_c] at h_from <;>

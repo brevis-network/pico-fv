@@ -231,11 +231,6 @@ namespace Equivalence
     -- instruction and an address whose decoding (`Transpiler.transpile_op`,
     -- at multiplicity 1) is the row's Program message, and is proved from its
     -- column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- Equivalence for DIV (opcode 34, `instruction.DIV` with `is_unsigned := false`), the signed
@@ -262,8 +257,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 34) h_decode rfl
-      exact equivalence_DIV_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_DIV_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- Equivalence for DIVU (opcode 35, `instruction.DIV` with `is_unsigned := true`), the unsigned
         64-bit quotient: for every `DIVU` instruction and address `addr` whose decoding
@@ -289,8 +284,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 35) h_decode rfl
-      exact equivalence_DIVU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_DIVU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- Equivalence for REM (opcode 36, `instruction.REM` with `is_unsigned := false`), the signed
         64-bit remainder: for every `REM` instruction and address `addr` whose decoding
@@ -316,8 +311,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 36) h_decode rfl
-      exact equivalence_REM_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_REM_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- Equivalence for REMU (opcode 37, `instruction.REM` with `is_unsigned := true`), the unsigned
         64-bit remainder: for every `REMU` instruction and address `addr` whose decoding
@@ -343,8 +338,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 37) h_decode rfl
-      exact equivalence_REMU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_REMU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- Equivalence for DIVW (opcode 49, `instruction.DIVW` with `is_unsigned := false`), the signed
         32-bit quotient, sign-extended: for every `DIVW` instruction and address `addr` whose
@@ -370,8 +365,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 49) h_decode rfl
-      exact equivalence_DIVW_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_DIVW_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- Equivalence for DIVUW (opcode 50, `instruction.DIVW` with `is_unsigned := true`), the
         unsigned 32-bit quotient, sign-extended: for every `DIVUW` instruction and address `addr`
@@ -397,8 +392,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 50) h_decode rfl
-      exact equivalence_DIVUW_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_DIVUW_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- Equivalence for REMW (opcode 51, `instruction.REMW` with `is_unsigned := false`), the signed
         32-bit remainder, sign-extended: for every `REMW` instruction and address `addr` whose
@@ -424,8 +419,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 51) h_decode rfl
-      exact equivalence_REMW_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_REMW_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- Equivalence for REMUW (opcode 52, `instruction.REMW` with `is_unsigned := true`), the
         unsigned 32-bit remainder, sign-extended: for every `REMUW` instruction and address `addr`
@@ -451,8 +446,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, -, rfl, rfl, rfl ⟩ :=
         reg_reg_decoded air row (opc := 52) h_decode rfl
-      exact equivalence_REMUW_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses
+      exact equivalence_REMUW_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses
 
     /-- The `DIV` and `DIVU` theorems' decoding hypothesis holds on every real row of opcode 34 or
         35: there the Program table's promise (in `bus_row_wf_asm`) gives a `DIV` of the opcode's
@@ -472,7 +467,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       rcases h_u with ⟨ rfl, rfl ⟩ | ⟨ rfl, rfl ⟩ <;>
       · obtain ⟨ rs2, rs1, rd, rfl ⟩ := h_from
@@ -496,7 +491,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       rcases h_u with ⟨ rfl, rfl ⟩ | ⟨ rfl, rfl ⟩ <;>
       · obtain ⟨ rs2, rs1, rd, rfl ⟩ := h_from
@@ -520,7 +515,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       rcases h_u with ⟨ rfl, rfl ⟩ | ⟨ rfl, rfl ⟩ <;>
       · obtain ⟨ rs2, rs1, rd, rfl ⟩ := h_from
@@ -544,7 +539,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       rcases h_u with ⟨ rfl, rfl ⟩ | ⟨ rfl, rfl ⟩ <;>
       · obtain ⟨ rs2, rs1, rd, rfl ⟩ := h_from

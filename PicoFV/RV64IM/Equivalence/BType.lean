@@ -669,11 +669,6 @@ namespace Equivalence
     -- an address whose decoding (`Transpiler.transpile_op`, at
     -- multiplicity 1) is the row's Program message, and is proved from its
     -- column form.
-    --
-    -- The proofs pass hypotheses as `@h`. On the store and load sections,
-    -- passing them as `@h` elaborated about 2.3 times faster than passing them
-    -- bare. It does not avoid every unfolding: checking `@h_bus_hypotheses`
-    -- against its expected type still unfolds `operation_list_effect`.
     -- ========================================================================
 
     /-- What a branch's decoding says about the row: it is real, its opcode is the branch's
@@ -732,8 +727,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BEQ_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_BEQ_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BNE (opcode 19, `bop.BNE`): for every `BNE` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -759,8 +754,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BNE_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_BNE_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BLT (opcode 20, `bop.BLT`): for every `BLT` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -786,8 +781,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BLT_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_BLT_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BGE (opcode 21, `bop.BGE`): for every `BGE` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -813,8 +808,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BGE_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_BGE_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BLTU (opcode 22, `bop.BLTU`): for every `BLTU` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -840,8 +835,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BLTU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_BLTU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- Equivalence for BGEU (opcode 23, `bop.BGEU`): for every `BGEU` instruction and address
         `addr` whose decoding (`Transpiler.transpile_op`, at multiplicity 1) is the row's
@@ -867,8 +862,8 @@ namespace Equivalence
     := by
       obtain ⟨ h_is_real, h_opcode, rfl, rfl, rfl ⟩ :=
         btype_decoded air row (h_all_constraints row h_row) h_decode
-      exact equivalence_BGEU_row air row @h_row @h_is_real @h_all_wf
-        @h_all_constraints @pico_assumptions @h_opcode @h_bus_hypotheses @risc_v_assumptions
+      exact equivalence_BGEU_row air row h_row h_is_real h_all_wf
+        h_all_constraints pico_assumptions h_opcode h_bus_hypotheses risc_v_assumptions
 
     /-- The branch theorems' decoding hypothesis holds on every real row of a branch opcode:
         there the Program table's promise (in `bus_row_wf_asm`) gives a branch of the opcode's
@@ -887,7 +882,7 @@ namespace Equivalence
           some (program_bus_entry air row, props)
     := by
       obtain ⟨ instr, addr, props, h_al, h_lt, h_dec, h_from ⟩ :=
-        program_bus_decoded air row @h_is_real @h_wf
+        program_bus_decoded air row h_is_real h_wf
       rw [h_opcode] at h_from
       cases bo <;>
       · obtain ⟨ imm, rs2, rs1, rfl ⟩ := h_from
