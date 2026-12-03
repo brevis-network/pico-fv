@@ -2,6 +2,9 @@ import PicoFV.RV64IM.Spec.MemoryUnalignedChip
 
 open Plonky3
 
+-- Six lemmas below hold by `rfl`, which has to unfold this definition.
+unseal RV64IM.operation_list_effect
+
 set_option maxHeartbeats 1_000_000_000
 
 /-!

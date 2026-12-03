@@ -172,8 +172,15 @@ namespace RV64IM
 
     /-- `operation_list_effect` captures the effect of a list of operations on the RISC-V state, returning:
         - the hypotheses obtained from the reads; and
-        - the state after the writes. -/
-    def operation_list_effect
+        - the state after the writes.
+
+        Irreducible: Lean does not unfold it unless a proof asks. The bus hypotheses of the
+        instruction theorems are stated with it and passed from lemma to lemma, and Lean would
+        otherwise run the whole list of operations at each step, which takes seconds each time.
+        A proof that needs the body names the definition (`simp [operation_list_effect]`,
+        `unfold operation_list_effect`); a file whose proofs hold by `rfl` or `decide` through
+        it says `unseal operation_list_effect` first. -/
+    @[irreducible] def operation_list_effect
       (ops : List Operation)
       (state : PreSail.SequentialState RegisterType Sail.trivialChoiceSource)
     :
