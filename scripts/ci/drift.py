@@ -6,7 +6,10 @@
 
 With `--pico`, it compares the commit checked out in DIR (a clone of Pico with the pin's tag
 fetched) instead of Pico's branches, against the extraction files committed here, which CI keeps
-equal to the pin's: one extractor build instead of two. Pico's own CI runs it this way.
+equal to the pin's except those listed in extractor/pending.txt: one extractor build instead of
+two. A pending file is reported, not counted as a change. The chip lists are counted, not
+compared with the pin's, so a chip Pico adds is not flagged there; the weekly branch report
+shows it. Pico's `FV` workflow is meant to run it this way.
 
 For each branch it reports:
 
@@ -24,8 +27,9 @@ The pin is not changed: the copy lives in the work directory. It builds into ext
 so only Pico's crates compile again; the next `cargo run` in extractor/ relinks the pinned binary.
 The report is printed, and appended to $GITHUB_STEP_SUMMARY when set.
 
-With `--strict`, it also exits 1 when an extracted chip's constraints differ, a file is added or
-removed, or an extracted chip is missing from Pico's chip lists: a change the proofs do not cover.
+With `--strict` (only with `--pico`), it also exits 1 when an extracted chip's constraints differ,
+a file is added or removed, or an extracted chip is missing from Pico's chip lists: a change the
+proofs do not cover.
 
 Exits 1 when a branch could not be compared: Pico could not be cloned, the branch was not found,
 the copy did not build, a comparison or list came out empty, or any other error. A run that
@@ -239,13 +243,18 @@ def compare_commit(out, branch, commit, clone, source, work, pin, pin_dir, pin_l
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("branches", nargs="*", default=["dev", "main"])
+    parser.add_argument("branches", nargs="*", help="Pico branches (default: dev main)")
     parser.add_argument("--repo", default=DEFAULT_REPO, help="Pico's git URL (default: %(default)s)")
     parser.add_argument("--work", type=Path, help="work directory, kept (default: a temporary one)")
     parser.add_argument("--pico", type=Path, help="compare this local Pico checkout's commit instead")
     parser.add_argument("--strict", action="store_true",
                         help="also exit 1 when a change is found that the proofs do not cover")
     args = parser.parse_args()
+    if args.strict and not args.pico:
+        parser.error("--strict needs --pico")
+    if args.pico and (args.branches or args.repo != DEFAULT_REPO):
+        parser.error("--pico compares one local checkout: give no branch and no --repo")
+    args.branches = args.branches or ["dev", "main"]
 
     pin = read_pin()
     pin_tag = pin[0]
@@ -309,6 +318,15 @@ def compare_local(pico, work, pin, strict):
         commit = run(["git", "rev-parse", "HEAD"], cwd=pico).stdout.strip()
         changes = compare_commit(out, "HEAD", commit, pico, pico, work, pin,
                                  ROOT / "PicoFV" / "RV64IM" / "Extraction", None)
+        # A pending file holds an older extraction on purpose, so it differs from any Pico.
+        pending = {line.strip().removesuffix(".lean")
+                   for line in (EXTRACTOR / "pending.txt").read_text().splitlines()
+                   if line.strip() and not line.startswith("#")}
+        held = [c for c in changes if c.split(" ", 1)[-1] in pending]
+        changes = [c for c in changes if c not in held]
+        if held:
+            out += ["**Pending** (extractor/pending.txt; not counted): "
+                    + ", ".join(f"`{c}`" for c in held), ""]
     except Exception as e:  # reported like a branch that could not be compared
         reason = str(e) if isinstance(e, NotCompared) else tail(traceback.format_exc())
         publish("\n".join(out + ["**Not compared**:", "", "```", reason, "```", ""]) + "\n")
@@ -322,7 +340,7 @@ def compare_local(pico, work, pin, strict):
     publish("\n".join(out) + "\n")
     if changes and strict:
         if os.environ.get("GITHUB_ACTIONS"):
-            print(f"::error::{len(changes)} change(s) the proofs do not cover (see the job summary)")
+            print(f"::error::{len(changes)} finding(s) the proofs do not cover (see the job summary)")
         return 1
     return 0
 

@@ -3,7 +3,7 @@
 This is the procedure for moving one chip's proofs onto the Pico commit `extractor/` is pinned
 to, worked through on `LtChip`. It applies to a chip listed in `extractor/pending.txt`: the
 extractor leaves a listed chip's file alone, since its proofs still expect the old extraction.
-Every chip has moved, so the list is empty. Pull requests target `main`. Moving a chip touches
+Every chip has moved, so the list is empty. Pull requests target `dev`. Moving a chip touches
 only that chip's files and its entries in the shared registers (see
 [CONTRIBUTING.md](../CONTRIBUTING.md)).
 

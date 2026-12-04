@@ -18,18 +18,23 @@ must be justified by its source and checked before it is merged.
 
 ## Branches
 
-Each branch is proved against the Pico commit `extractor/` pins, and follows the Pico branch of
+Each branch is proved against the Pico release `extractor/` pins, and follows the Pico branch of
 the same name:
 
-- `dev` holds the reviewed results for Pico's `dev`. Pull requests target `dev`.
-- `main` holds them for Pico's `main`. `dev` is merged into `main` when Pico merges its `dev`
-  into its `main`.
+- `dev`, the default branch, holds the reviewed results for Pico's `dev`. Pull requests target
+  `dev`.
+- `main` holds them for Pico's `main`. It takes no pull request: when Pico merges its `dev` into
+  its `main`, `main` is fast-forwarded to `dev` (`git push origin <dev commit>:main`), so the two
+  share one history.
 
 The pin moves only when it has to: while Pico's `dev` constrains the extracted chips as the pin
-does, `dev` keeps the pin it has. Pico's CI runs `scripts/ci/drift.py --pico <checkout> --strict`
-on its pull requests into `dev` and `main` and on pushes to them, against the pico-fv branch of
-the same name. It does not block a merge. When it fails, a pull request into `dev` moves the pin
-to that Pico commit and repairs the proofs.
+does, `dev` keeps the pin it has. Pico's `FV` workflow is meant to run
+`scripts/ci/drift.py --pico <checkout> --strict` on its pull requests into `dev` and `main` and on
+pushes to them, against the pico-fv branch of the same name; it does not block a merge. When it
+fails after a Pico change merges into Pico's `dev`, a pull request into `dev` moves the pin and
+repairs the proofs. The tools read only a release tag as the pin (`tag = "…"` in
+`extractor/Cargo.toml`); pinning a Pico `dev` commit first needs `scripts/ci/drift.py`,
+`scripts/fv-check/soundness_facts.py` and the extractor's pin test to read `rev = "…"` too.
 
 ## Layout and ownership
 
