@@ -401,7 +401,9 @@ macro "misaligned_load_tac" split:term "," pure:ident "," n:num "," b:num "," w:
     simp only [load_data, List.getD_cons_succ, List.getD_cons_zero, BitVec.getLsbD_or,
       BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth,
       BitVec.getLsbD_allOnes, BitVec.getLsbD_append, BitVec.getLsbD_zero]
-    interval_cases i <;> simp
+    interval_cases i <;> simp only [Nat.reduceMul, Nat.reduceSub, Nat.reduceLT, decide_true,
+      decide_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Bool.or_false,
+      Bool.false_or, ite_true, ite_false]
   rw [h_val]
   first
     | (simp [$pure:ident, wX_write_xreg_equiv]; done)
