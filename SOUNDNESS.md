@@ -629,8 +629,8 @@ below `0x7800_0000`. That decoder models Pico's decoder
 `git diff v3.1.1 v3.2.0` over `rrs.rs`, `compiler/riscv/opcode.rs` and
 `compiler/riscv/instruction.rs` is empty. Only review compares the Lean decoder with the Rust one;
 Pico's own decoder tests are restated as `example`s at the end of `Transpiler.lean`. The decoder
-starts from an already-decoded Sail instruction, not from the 32-bit word: that a word decodes to the same instruction in Sail and in
-Pico is not modelled.
+starts from an already-decoded Sail instruction, not from the 32-bit word: that a word decodes to
+the same instruction in Sail and in Pico is not modelled.
 
 The Program table builds each instruction's row as at v3.1.1, at the same addresses under the
 same asserts, and adds the program's code range to every row in four columns, `code_start` and
