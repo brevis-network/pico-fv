@@ -1,7 +1,5 @@
 import PicoFV.RV64IM.Equivalence.Common
 
-set_option maxHeartbeats 1_000_000
-
 namespace Equivalence
 
   open Plonky3

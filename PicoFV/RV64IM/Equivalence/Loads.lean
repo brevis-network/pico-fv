@@ -6,8 +6,6 @@ import PicoFV.RV64IM.Equivalence.LoadLHU
 import PicoFV.RV64IM.Equivalence.LoadLW
 import PicoFV.RV64IM.Equivalence.LoadLWU
 
-set_option maxHeartbeats 6_000_000
-
 /-!
 Citations read at Pico v3.2.0.
 -/

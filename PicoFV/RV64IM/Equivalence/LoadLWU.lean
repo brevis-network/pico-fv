@@ -1,7 +1,9 @@
 import PicoFV.RV64IM.Equivalence.LoadHelpers
 import PicoFV.RV64IM.RVSail.Opcodes.lwu
 
-set_option maxHeartbeats 6_000_000
+-- Twice the most any declaration here uses, so a proof that stops terminating
+-- fails at its theorem instead of at the CI job's time-out.
+set_option maxHeartbeats 2_100_000
 
 /-!
 `equivalence_LWU_row`, the column form of `equivalence_LWU` (in `Loads.lean`).

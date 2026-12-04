@@ -28,7 +28,6 @@ namespace Equivalence
     -- columns and `op_c_0` (`reg_imm_decoded`).
     -- ========================================================================
 
-    set_option maxHeartbeats 1_300_000 in
     /-- `equivalence_ADDIW` in column form (opcode 40, `instruction.ADDIW`). `imm` is the low 12
         bits of `op_c_0`, read off the row as `rd` and `rs1` are; `op_c_value_setWidth_eq_op_c_0`
         ties it to the `op_c` value the row sends, whose 64-bit form is its sign extension

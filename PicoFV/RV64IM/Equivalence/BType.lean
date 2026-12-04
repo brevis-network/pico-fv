@@ -1,6 +1,8 @@
 import PicoFV.RV64IM.Equivalence.Common
 
-set_option maxHeartbeats 2_000_000
+-- Twice the most any declaration here uses, so a proof that stops terminating
+-- fails at its theorem instead of at the CI job's time-out.
+set_option maxHeartbeats 480_000
 
 /-!
 Citations read at Pico v3.2.0.
