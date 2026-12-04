@@ -214,6 +214,53 @@ def hex (h : UInt64) : String :=
   let s := String.ofList (Nat.toDigits 16 h.toNat)
   "".pushn '0' (16 - s.length) ++ s
 
+/-- The walk state of `axiomsOf`, kept across the theorems so that each constant is walked once. -/
+structure AxState where
+  /-- The axioms each finished constant depends on. -/
+  done : NameMap NameSet := {}
+  /-- Tarjan's numbering of the constants still in an unfinished component. -/
+  index : NameMap Nat := {}
+  low : NameMap Nat := {}
+  /-- The axioms each unfinished constant reaches outside its component, and itself if an axiom. -/
+  acc : NameMap NameSet := {}
+  stack : Array Name := #[]
+  next : Nat := 0
+
+/-- The axioms `c` depends on: the set `collectAxioms` finds, from the same edges, memoised per
+constant. Inductive types and their constructors refer to each other, so a constant's set is
+that of its strongly connected component (Tarjan's algorithm). -/
+partial def axiomsOf (env : Environment) (c : Name) : StateM AxState NameSet := do
+  if !(← get).done.contains c then visit c
+  return (← get).done.getD c {}
+where
+  visit (c : Name) : StateM AxState Unit := do
+    let i := (← get).next
+    -- the component of `c`, if `c` is its first constant, is everything pushed from here on
+    let k := (← get).stack.size
+    modify fun s => { s with index := s.index.insert c i, low := s.low.insert c i,
+                             stack := s.stack.push c, next := i + 1 }
+    let ci := env.checked.get.find? c
+    let exprs := match ci with
+      | some (.quotInfo _) | none => []
+      | some ci => ci.type :: (ci.value? (allowOpaque := true)).toList
+    let ctors := match ci with | some (.inductInfo v) => v.ctors | _ => []
+    let mut acc : NameSet := match ci with | some (.axiomInfo _) => {c} | _ => {}
+    for d in exprs.flatMap (·.getUsedConstants.toList) ++ ctors do
+      if let some s := (← get).done.find? d then acc := acc ∪ s; continue
+      if !(← get).index.contains d then visit d
+      -- `d` is finished, or still open and so in the component of `c`
+      if let some s := (← get).done.find? d then acc := acc ∪ s
+      else modify fun s => { s with low := s.low.insert c (min (s.low.get! c) (s.low.get! d)) }
+    modify fun s => { s with acc := s.acc.insert c acc }
+    let s ← get
+    if s.low.get! c == i then
+      let comp := s.stack.extract k s.stack.size
+      let all := comp.foldl (fun a m => a ∪ s.acc.get! m) {}
+      set { s with stack := s.stack.shrink k,
+                   done := comp.foldl (fun d m => d.insert m all) s.done,
+                   index := comp.foldl (·.erase ·) s.index, low := comp.foldl (·.erase ·) s.low,
+                   acc := comp.foldl (·.erase ·) s.acc }
+
 end FVReport
 
 elab "#fv_report " dir:str : command => do
@@ -224,13 +271,15 @@ elab "#fv_report " dir:str : command => do
     names := names ++ (← IO.FS.lines file).filter (·.trim ≠ "")
   let env ← getEnv
   let mut roots : NameSet := {}
+  let mut axState : FVReport.AxState := {}
   for line in names do
     let n := line.trim.toName
     match env.find? n with
     | none => IO.println s!"MISSING {n}"
     | some ci =>
-      let axs ← collectAxioms n
-      let axs := axs.map toString |>.qsort (· < ·)
+      let (axs, s) := (FVReport.axiomsOf env n).run axState
+      axState := s
+      let axs := axs.toArray.map toString |>.qsort (· < ·)
       IO.println s!"AXIOMS {n} {String.intercalate "," axs.toList}"
       let ty ← liftTermElabM do return (← ppExpr ci.type).pretty 100000
       IO.println s!"SIGNATURE {n} {ty.replace "\n" " "}"
