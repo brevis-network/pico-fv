@@ -51,16 +51,15 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
   - `UType.lean`: `AUIPC` and `LUI`
   <!-- end generated -->
 
-  The CPU chip moved to Pico v3.1.1, which is a rewrite of the chip rather than a patch: 58
-  columns instead of 132, 65 constraints instead of 218 and 17 messages instead of 36. Its `Airs/`,
-  `Constraints/` and interpretations files are at v3.1.1 here, and every instruction-theorem file
-  is rewritten against them. Commit `353238a` is the last at which all 62 were checked against the
-  2.x CPU extraction and the bus contract as it stood then (which already covered the
-  branch-comparison opcodes). The 2.x interpretations file is unchanged from the tag
-  `pico-v3-before-cpu` (`35259d8`) to that commit.
+  The CPU chip at v3.2.0 has 58 columns, 65 constraints and 17 messages; its `Airs/`,
+  `Constraints/` and interpretations files and every instruction-theorem file are stated against
+  them. Commit `353238a` is the last at which all 62 were checked against the 2.x CPU extraction
+  and the bus contract as it stood then (which already covered the branch-comparison opcodes).
+  The 2.x interpretations file is unchanged from the tag `pico-v3-before-cpu` (`35259d8`) to that
+  commit.
 
   `UType.lean`'s list also holds `Equivalence.utype_row_cases`, which is not an instruction
-  theorem: `LUI` and `AUIPC` share a row shape at v3.1.1, and it shows that every row of that
+  theorem: `LUI` and `AUIPC` share a row shape, and it shows that every row of that
   shape has the operand shape of one of the two column-form theorems (see A3).
 
   The lists of `Stores.lean`, `Loads.lean`, `RType.lean`, `RTypeW.lean`, `IType.lean`, `Addiw.lean`,
@@ -83,16 +82,16 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
   `imm_b = 0` for `ADDI`), or of opcode 0 with `imm_b = 1` (U-type; an `ADD` or `ADDI` row has no
   U-type decoding), has one (see A3).
 
-  Every v3.1.1 instruction theorem also assumes the chunk's final pc is a well-formed guest
+  Every instruction theorem also assumes the chunk's final pc is a well-formed guest
   address (`Equivalence.pico_CpuChip_control_flow_assumptions`; see A3). Pico enforces that in
-  the recursion circuit, not in a chip, so a v3.1.1 instruction theorem describes a chunk
+  the recursion circuit, not in a chip, so an instruction theorem describes a chunk
   inside an accepted recursive proof rather than a chunk proof checked on its own.
 - **Chip specifications** (`<Chip>.Spec.*`). For a row of a non-CPU chip that satisfies its
   extracted constraints, the bus messages it serves have the meaning the bus assumptions give them
   (for example, an ALU row really computes the operation it claims). Every chip that has a
-  specification has it built; the checked list holds the two memory chips' at v3.2.0
-  (`MemoryReadWriteChip.Spec.*`, `MemoryUnalignedChip.Spec.*`) and those of the ALU chips already
-  at v3.1.1 (Add, Sub, Addw, Subw, Bitwise, Mul, Lt, DivRem, SLL, ShiftRight).
+  specification has it built; the checked list holds the two memory chips'
+  (`MemoryReadWriteChip.Spec.*`, `MemoryUnalignedChip.Spec.*`) and those of the ten ALU chips
+  (Add, Sub, Addw, Subw, Bitwise, Mul, Lt, DivRem, SLL, ShiftRight).
 
   Every chip specification is stated over one row, `RV64IM_Interactions.BusRow` and its
   `deserialise_bus_row` (`RVSail/Buses.lean`). The ALU and CPU results take the row's five-list
@@ -140,7 +139,7 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
   entry for entry. All fourteen also assume `is_real = 1`, so they say nothing about a padding
   row, where the other ALU chips' specifications still hold.
 - **The CPU chip's duties as a sender** (`CpuChip.Spec.ext_asrt` and
-  `CpuChip.Spec.multiplicity_eq_zero_or_one`). For any row of the v3.1.1 CPU chip, real or
+  `CpuChip.Spec.multiplicity_eq_zero_or_one`). For any row of the CPU chip, real or
   padding, that satisfies its extracted constraints, and given only the Program table's promise
   about its instruction and the register file's promise about the values it reads
   (`CpuChip.Interpretations.bus_row_reads_asm`), every message the row sends with
@@ -181,26 +180,25 @@ The proofs are about this Pico revision:
 Pico v3.2.0, commit [`fcfa50462`](https://github.com/brevis-network/pico/commit/fcfa504624657d0c417c43f1233d5d891f293ff9).
 <!-- end generated -->
 
-Re-extracting the CPU chip, the ten ALU chips and their gadgets at v3.1.6 gives the same
-constraints and bus messages as at v3.1.1: each extraction file differs only in its first line,
-which names the Pico commit. So what this document says about those chips' own constraints at
-v3.1.1 holds at v3.1.6. Pico's per-chip constraint digests (`vm/tests/riscv_constraint_dump.txt`)
-cannot show this at v3.1.6, which changed every chip's digest when it rewrote how chunks are joined;
-the re-extraction does.
+What this document says about the constraints of the CPU chip, the ten ALU chips and their
+gadgets was first read at v3.1.1; their extraction files at v3.1.1 (this repository's commit
+`3560737`) and at v3.2.0 differ only in their first line, which names the Pico commit. Pico's
+per-chip constraint digests (`vm/tests/riscv_constraint_dump.txt`) cannot show this, since v3.1.6
+changed every chip's digest when it rewrote how chunks are joined; the extraction files do.
 
-v3.2.0 changed nothing an RV64IM chip constrains. Re-extracting every file at v3.2.0 gives the same
-constraints and bus messages as at v3.1.6, each file again differing only in its first line. The
-constraint digests differ only by two new precompile chips, `Blake2bControlChip` and
-`Blake2bRoundChip`, and the overall digest. Under `vm/src/chips/chips`, `vm/src/chips/gadgets` and
-`vm/src/machine/builder`, the one changed file is `riscv_memory/unaligned/traces.rs`, which now
-fills the trace in parallel and constrains nothing. The other claims in this document that name
-v3.2.0 were checked at v3.1.6, and the Pico files they cite are unchanged at v3.2.0; if the pin above
-names a later version, they have not been checked there yet.
+The other claims in this document that name v3.2.0 were checked at v3.1.6, except those on the
+Blake2b chips, which v3.2.0 adds and which were read at v3.2.0; and v3.2.0 changed nothing an RV64IM
+chip constrains: from v3.1.6 to v3.2.0 the constraint digests differ only by two new precompile
+chips, `Blake2bControlChip` and `Blake2bRoundChip`, and the overall digest; under
+`vm/src/chips/chips`, `vm/src/chips/gadgets` and `vm/src/machine/builder` the one changed file is
+`riscv_memory/unaligned/traces.rs`, which fills the trace and constrains nothing; and the other Pico
+files this document cites, but for the two new Blake2b files, are unchanged. If the pin above names
+a later version, these claims have not been checked there yet.
 
 A chip's constraints also cannot show which chips receive its messages. At
-the pin the CPU chip's memory dispatch has a second receiver, `MemoryUnalignedChip`, which serves
-misaligned loads and stores, so the memory promise no longer says an address is aligned (see
-A4), and the Program table changed after v3.1.1 (see A6).
+v3.2.0 the CPU chip's memory dispatch has a second receiver, `MemoryUnalignedChip`, which serves
+misaligned loads and stores, so the memory promise does not say an address is aligned (see
+A4), and the Program table serves a second message, the code range (see A6).
 
 <!-- generated: pending -->
 Every extraction file is generated from the pinned Pico commit.
@@ -293,7 +291,7 @@ which:
   what the other chips deliver for the messages this row sends, and the well-formedness of what
   it receives;
 - the hypotheses of the operations the row emits, and `RISC_V_assumptions` on the machine state;
-- at v3.1.1, the whole-trace assumption described below.
+- the whole-trace assumption described below.
 
 A theorem in decoded form (below) takes only the hypotheses its proof uses: of the bus
 assumptions only `bus_row_wf_asm`, and `RISC_V_assumptions` only where its proof reads it. The
@@ -301,7 +299,7 @@ checked instruction theorems of `Stores.lean`, `Loads.lean`, `RType.lean`, `RTyp
 `IType.lean`, `Addiw.lean`, `ShiftIOp.lean`, `ShiftIWOp.lean`, `MulFamily.lean`,
 `DivFamily.lean`, `BType.lean`, `Jumps.lean` and `UType.lean` are in decoded form.
 
-Since v3.1.6 a row's messages fall into six lists, not five: the code-range message
+A row's messages fall into six lists: the code-range message
 (`CodeRangeBusEntry`), which a store row and a precompile row send to the Program table, has
 its own list, `CodeRange`, empty on every CPU-chip row. The four checks above (and
 `bus_row_ext_asrt`) cover the other five lists only; the code range has its own checks
@@ -313,10 +311,10 @@ these; the `CodeRangeGadget.Spec` theorems do. For a row with no code-range mess
 five-list check (`bus_row_all_wf_asm_iff` and its siblings), so the equivalence theorems, which
 use the five-list checks, leave out no message their rows send.
 
-The instruction theorems checked at the moment (listed under "What is proved") are recorded at
-v3.1.1, against the v3.1.1 CPU constraints and the v3.1.1 contracts (`RV64IM_Interactions` in
+The instruction theorems checked at the moment (listed under "What is proved") are recorded
+against the CPU constraints at v3.2.0 and the 3.x contracts (`RV64IM_Interactions` in
 `RVSail/Buses.lean`). The column forms of `ADDIW`, `SLLIW`, `SRLIW`, `SRAIW`, `XORI`, `ORI`,
-`ANDI`, `SLTI`, `SLTIU`, `SLLI`, `SRLI` and `SRAI` do not assume `imm_b = 0`, which the v3.1.1
+`ANDI`, `SLTI`, `SLTIU`, `SLLI`, `SRLI` and `SRAI` do not assume `imm_b = 0`, which the
 decoder fixes for their opcodes, and `SUBW` and `SUB` no longer assume `imm_c = 0`, which it fixes
 for opcodes 41 and 1. `ADDI`'s column form assumes `imm_b = 0`: its opcode 0 with `imm_c = 1` is
 also `LUI` or `AUIPC`, which set `imm_b = 1`. `ADD` does not assume it, although the decoder does
@@ -431,7 +429,7 @@ bound: the row writes zero to `x0`, and Sail's write to `x0` changes nothing. Th
 misaligned address as the stores do: Sail splits the load into aligned pieces and reads the same
 bytes, which the Sail lemmas of `LH`, `LHU`, `LW`, `LWU` and `LD` prove (`RVSail/Misaligned.lean`).
 
-The two U-type theorems share a row shape: the v3.1.1 decoder gives `LUI` and `AUIPC` alike opcode 0
+The two U-type theorems share a row shape: the decoder gives `LUI` and `AUIPC` alike opcode 0
 with both immediate flags (`ProgramBusEntry.decoded_from`), and the chip has no `AUIPC` opcode and
 no `is_auipc` selector. The decoded theorems take the instruction, and its decoding puts the row in
 the instruction's operand shape: for `LUI`, the `op_b` value is zero and the `op_c` value is
@@ -458,27 +456,23 @@ operations are `JAL`'s, the pc read, the read of `rd`'s old value and the write 
 next pc.
 
 The 2.x statements were last recorded at `353238a`, against the 2.x constraints and the contracts
-of `RVSail/Buses.lean` at that commit. Two definitions every instruction
-theorem names were rewritten at v3.1.1 behind unchanged names: `Equivalence.CPU_bus_operations`, the
-operations the theorem compares the Sail step against (now a two-piece pc, with the memory width and
-direction taken from the opcode), and `CpuChip.Interpretations.bus_row`, which sorts the row's
-messages (now with the v3.1.1 deserialiser). A third was rewritten against v3.1.6:
-`MemoryBus.Spec`, the memory chips' promise, which every checked 3.x instruction theorem
-assumes through its `bus_row_wf_asm` hypothesis. It lost its three alignment clauses (see the
-composition section below), so that hypothesis now assumes less, and each theorem says more.
+of `RVSail/Buses.lean` at that commit. Two definitions every instruction theorem names keep their
+2.x names but not their 2.x definitions: `Equivalence.CPU_bus_operations`, the operations the
+theorem compares the Sail step against (a two-piece pc, with the memory width and direction taken
+from the opcode), and `CpuChip.Interpretations.bus_row`, which sorts the row's messages with the
+3.x deserialiser. A third does the same behind its name: `MemoryBus.Spec`, the memory chips'
+promise, which every checked instruction theorem assumes through its `bus_row_wf_asm` hypothesis
+and which has no alignment clause (see the composition section below).
 
 The whole-trace assumption, `pico_CpuChip_control_flow_assumptions`, bounds the chunk's final pc
 (public values 43 and 44): two 16-bit pieces, a multiple of 4 and below `0x7800_0000`. The chip does
 not check this itself; Pico's recursion circuit makes it hold for every chunk of an accepted
-recursive proof ("The whole-trace assumption" below). That circuit was read again at v3.1.6, which
-rewrote it: the three checks the argument uses (the pc carried from chunk to chunk, a chunk with no
-CPU keeping its pc, the last chunk ending at pc zero) are still there. The file is unchanged at
-v3.2.0 (`git diff v3.1.6 v3.2.0` over it is empty). So the instruction theorems cover a chunk inside
-an accepted recursive proof, not a chunk proof checked on its own. The eight branch and jump
-theorems already name the assumption, whose definition grew, so it is not what changes their
-recorded statements: all eight are recorded at v3.1.1 now, and changed for the other reasons above.
-What they assume did change, behind the unchanged name. The other 54 gain it as a new hypothesis, as
-those recorded at v3.1.1 have.
+recursive proof ("The whole-trace assumption" below). The three checks the argument uses (the pc
+carried from chunk to chunk, a chunk with no CPU keeping its pc, the last chunk ending at pc zero)
+were read at v3.1.6, which rewrote that circuit; `git diff v3.1.6 v3.2.0` over it is empty. So the
+instruction theorems cover a chunk inside an accepted recursive proof, not a chunk proof checked on
+its own. All 62 take the assumption. The eight branch and jump theorems took it at `353238a` too,
+under the same name with a smaller definition: what they assume changed behind the unchanged name.
 
 A change that weakens or strengthens a hypothesis changes `signatures.txt`, and `check.sh` fails
 until the change is reviewed and recorded. A change to the definition behind a hypothesis's name
@@ -527,7 +521,7 @@ proven here.
 
 One side of each CPU link is proven: what a chip serving the CPU may assume of the CPU as a
 sender (`bus_row_ext_asm` in the ALU chips' specifications) is what `CpuChip.Spec.ext_asrt`
-proves the v3.1.1 CPU chip sends, at whatever multiplicity it sends it (each message that
+proves the CPU chip sends, at whatever multiplicity it sends it (each message that
 carries a duty is sent 0 or 1 times, `CpuChip.Spec.multiplicity_eq_zero_or_one`). The theorem
 assumes only the Program table's and the register file's promises, not those of the ALU and
 memory chips it sends to, so the CPU's side of each of those links does not rest on the
@@ -535,11 +529,11 @@ receiving chip's theorem. Both memory chips' specifications assume of the CPU wh
 contract states (`MemoryBus.externals` in `RVSail/Buses.lean`), the duty the CPU is proven to
 meet.
 
-At v3.2.0, the pin, the memory dispatch has two receivers. Since v3.1.2 Pico has
+At v3.2.0 the memory dispatch has two receivers: besides `MemoryReadWriteChip`, Pico has
 `MemoryUnalignedChip` (`vm/src/chips/chips/riscv_memory/unaligned/`), which takes the same
-17-field message on the same bus as `MemoryReadWriteChip` and serves loads and stores whose
-address is not a multiple of their width. The CPU chip's constraints did not change, so either
-chip may take any load or store. The promise the CPU chip assumes of the dispatch
+17-field message on the same bus and serves loads and stores whose address is not a multiple of
+their width. The CPU chip's constraints do not say which chip takes a message, so either chip may
+take any load or store. The promise the CPU chip assumes of the dispatch
 (`MemoryBus.Spec` in `RVSail/Buses.lean`) therefore states only what holds whichever chip takes
 the message: a load's value has 16-bit pieces, the address `b + c` is at least `2^16` and below
 `2^32`, and, unless the destination is `x0`, a load's value is the sign or zero extension its
@@ -551,8 +545,8 @@ the previous memory value, which the memory argument's promise bounds; in `Memor
 each is two bytes of its byte splits, which the byte table's promise bounds; and for a load into
 `x0` neither chip constrains the value, so there the clause holds because the CPU sends zero
 (`MemoryBus.externals`). Its doc comment cites the constraint of each chip behind each clause.
-It no longer says that a halfword, word or doubleword address is a multiple of the width, as it did
-when drafted against v3.1.1, where `MemoryReadWriteChip` was the only receiver. It says nothing
+It does not say that a halfword, word or doubleword address is a multiple of the width, since
+`MemoryUnalignedChip` may take any access. It says nothing
 about which memory a load reads, or about the message's `chunk` and `clk` fields. That a store
 misses the program's code is not the memory promise's business: the store row proves it itself,
 through the `code_range` gadget, against the code-range contract below. Both chips prove the
@@ -631,26 +625,25 @@ says that a fetched instruction is the row the Lean decoder `Transpiler.transpil
 (`PicoFV/RV64IM/Transpiler/Transpiler.lean`) gives some Sail instruction at a 4-aligned address
 below `0x7800_0000`. That decoder models Pico's decoder
 (`vm/src/compiler/riscv/disassembler/rrs.rs`) and Program table builder
-(`vm/src/chips/chips/riscv_program/traces.rs`). It was written against v3.1.1. Only review compares
-the Lean decoder with the Rust one; Pico's own decoder tests are restated as `example`s at the end
-of `Transpiler.lean`. The decoder starts from an already-decoded Sail instruction, not from the
-32-bit word: that a word decodes to the same instruction in Sail and in Pico is not modelled.
+(`vm/src/chips/chips/riscv_program/traces.rs`). It was written against v3.1.1;
+`git diff v3.1.1 v3.2.0` over `rrs.rs`, `compiler/riscv/opcode.rs` and
+`compiler/riscv/instruction.rs` is empty. Only review compares the Lean decoder with the Rust one;
+Pico's own decoder tests are restated as `example`s at the end of `Transpiler.lean`. The decoder
+starts from an already-decoded Sail instruction, not from the 32-bit word: that a word decodes to
+the same instruction in Sail and in Pico is not modelled.
 
-The contract was read again against v3.1.5, and again against v3.1.6. The decoder
-(`rrs.rs`), the opcodes and the instruction type did not change. The Program table builds each
-instruction's row as before, at the same addresses under the same asserts; since v3.1.2 the table
-adds the program's code range to every row in four new columns, `code_start` and `code_end`. The
-Program chip still receives the CPU's 26-field instruction message, and it now also serves a 4-field
-message giving that range, which store rows look up to prove that they do not write into the code.
-Pico's LogUp fingerprint includes a message's length (`eval_interaction` in
+The Program table builds each instruction's row as at v3.1.1, at the same addresses under the
+same asserts, and adds the program's code range to every row in four columns, `code_start` and
+`code_end`. The Program chip receives the CPU's 26-field instruction message, and it also serves a
+4-field message giving that range, which store rows look up to prove that they do not write into
+the code. Pico's LogUp fingerprint includes a message's length (`eval_interaction` in
 `mle-core/src/prover/logup_zerocheck/evaluator.rs`), so the two messages never match each other. The
 Lean reader of the CPU row's messages (`deserialise_bus_row` in `RVSail/Buses.lean`) takes only
 26-field messages as instructions. The ELF loader (`vm/src/compiler/riscv/disassembler/elf.rs`)
-rejects more files than at v3.1.1 (32-bit ELFs, segments that are both writable and executable, an
-entry point outside the code) and builds the instructions in the same way. From v3.1.5 to v3.1.6
-none of the decoder, the Program chip's files or the ELF loader changed. So the Program contract
-holds at v3.1.6 as written. The files cited here are unchanged at v3.2.0 (`git diff v3.1.6 v3.2.0`
-over them is empty).
+builds the instructions as at v3.1.1, and rejects 32-bit ELFs, segments that are both writable and
+executable, and an entry point outside the code. So the Program contract holds at v3.2.0 as
+written: the Program table and the ELF loader were read at v3.1.5, and `git diff v3.1.5 v3.2.0`
+over the files cited here is empty.
 
 The fences have no row of their own. Pico runs every fence word (`fence`, `fence.tso` and
 `pause`) as the no-op `ADD x0, x0, 0`, the row of `ADDI x0, x0, 0`. Sail decodes them as three
