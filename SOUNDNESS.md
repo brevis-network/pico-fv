@@ -110,7 +110,7 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
   `ShiftRightChip.lean:149-173`, `SLLChip.lean:125-145`, `SubChip.lean:31-39` and
   `SubwChip.lean:31-37` has one of those two tags. Both deserialisers sort those two tags alike,
   into the same `ALUBusEntry` and `ByteBusEntry` lists (the 2.x row's at `f4f9924`,
-  `RVSail/Buses.lean:1394-1405`; this row's at `RVSail/Buses.lean:1532-1543`), so on these rows
+  `RVSail/Buses.lean:1394-1405`; this row's at `RVSail/Buses.lean:1529-1540`), so on these rows
   Program, State, Memory and `CodeRange` stay empty, and each check is the same condition on the
   ALU and byte entries in either row.
 
@@ -305,8 +305,7 @@ Since v3.1.6 a row's messages fall into six lists, not five: the code-range mess
 (`CodeRangeBusEntry`), which a store row and a precompile row send to the Program table, has
 its own list, `CodeRange`, empty on every CPU-chip row. The four checks above (and
 `bus_row_ext_asrt`) cover the other five lists only; the code range has its own checks
-(`bus_row_code_range_wf_asm` and its siblings), kept apart because adding the list to the five
-made the branch and jump equivalence proofs time out. The checks over all six lists are
+(`bus_row_code_range_wf_asm` and its siblings). The checks over all six lists are
 `bus_row_all_axioms`, `bus_row_all_ext_asm`, `bus_row_all_ext_asrt`, `bus_row_all_wf_asm` and
 `bus_row_all_wf_asrt`, each the five-list check together with its code-range counterpart. A
 theorem about a row that may carry code-range messages states its bus hypotheses and duties with
