@@ -2,6 +2,14 @@
 """Lists where Pico branches differ from the Pico pinned in extractor/Cargo.toml.
 
     scripts/ci/drift.py [--repo URL] [--work DIR] [BRANCH ...]     (default branches: dev main)
+    scripts/ci/drift.py --pico DIR [--strict] [--work DIR]
+
+With `--pico`, it compares the commit checked out in DIR (a clone of Pico with the pin's tag
+fetched) instead of Pico's branches, against the extraction files committed here, which CI keeps
+equal to the pin's except those listed in extractor/pending.txt: one extractor build instead of
+two. A pending file is reported, not counted as a change. The chip lists are counted, not
+compared with the pin's, so a chip Pico adds is not flagged there; the weekly branch report
+shows it. Pico's `FV` workflow is meant to run it this way.
 
 For each branch it reports:
 
@@ -18,6 +26,10 @@ For each branch it reports:
 The pin is not changed: the copy lives in the work directory. It builds into extractor/target,
 so only Pico's crates compile again; the next `cargo run` in extractor/ relinks the pinned binary.
 The report is printed, and appended to $GITHUB_STEP_SUMMARY when set.
+
+With `--strict` (only with `--pico`), it also exits 1 when an extracted chip's constraints differ,
+a file is added or removed, or an extracted chip is missing from Pico's chip lists: a change the
+proofs do not cover.
 
 Exits 1 when a branch could not be compared: Pico could not be cloned, the branch was not found,
 the copy did not build, a comparison or list came out empty, or any other error. A run that
@@ -108,14 +120,19 @@ def publish(text):
             f.write(text)
 
 
-def extractor_at(branch, commit, repo, p3_rev, work, pin_p3):
-    """Builds a copy of extractor/ against `commit` and returns its binary."""
+def extractor_at(branch, commit, source, p3_rev, work, pin_p3):
+    """Builds a copy of extractor/ against `commit` of `source` (a git URL, or a Path to a local
+    checkout) and returns its binary."""
     copy = work / f"extractor-{branch.replace('/', '-')}"
     shutil.rmtree(copy, ignore_errors=True)
     shutil.copytree(EXTRACTOR, copy, ignore=shutil.ignore_patterns("target", "target-*"))
     manifest = copy / "Cargo.toml"
-    text = PICO_DEP.sub(lambda m: f'{m[1]} = {{ git = "{repo}", rev = "{commit}" }}',
-                        manifest.read_text())
+    if isinstance(source, Path):
+        crate = {"pico-vm": "vm", "pico-mle-core": "mle-core"}
+        dep = lambda m: f'{m[1]} = {{ path = "{source / crate[m[1]]}" }}'
+    else:
+        dep = lambda m: f'{m[1]} = {{ git = "{source}", rev = "{commit}" }}'
+    text = PICO_DEP.sub(dep, manifest.read_text())
     # The extractor's Plonky3 crates must be the ones Pico builds with, or the AIR types differ.
     text = text.replace(f'rev = "{pin_p3}"', f'rev = "{p3_rev}"')
     manifest.write_text(text)
@@ -146,7 +163,14 @@ def compare_branch(out, branch, repo, clone, work, pin, pin_dir, pin_lists):
                 cwd=clone, check=False)
     if found.returncode != 0:
         raise NotCompared(f"branch `{branch}` not found in {repo}")
-    commit = found.stdout.strip()
+    return compare_commit(out, branch, found.stdout.strip(), clone, repo, work, pin, pin_dir,
+                          pin_lists)
+
+
+def compare_commit(out, branch, commit, clone, source, work, pin, pin_dir, pin_lists):
+    """Appends the report for `commit` (in the git directory `clone`) to `out` and returns the
+    differences the proofs do not cover; raises NotCompared when it cannot compare. Without
+    `pin_lists` the chip lists are counted, not compared with the pin's."""
     pin_tag, pin_p3, pin_channel = pin
     out += [f"## `{branch}` at `{commit[:8]}`", ""]
 
@@ -175,7 +199,7 @@ def compare_branch(out, branch, repo, clone, work, pin, pin_dir, pin_lists):
     out += [f"- `{line}`" for line in builder]
     out.append("")
 
-    binary = extractor_at(branch, commit, repo, p3_revs[0], work, pin_p3)
+    binary = extractor_at(branch, commit, source, p3_revs[0], work, pin_p3)
     rows = run([binary, "--compare", pin_dir]).stdout.split("\n")
     rows = [row.split(" ", 1) for row in rows if row]
     if any(len(row) != 2 for row in rows):
@@ -197,8 +221,13 @@ def compare_branch(out, branch, repo, clone, work, pin, pin_dir, pin_lists):
         empty = [k for k, v in lists.items() if not v]
         raise NotCompared(f"empty chip list: {', '.join(empty)}")
     out.append("**Chip lists**")
-    out += list_changes("RiscvChipType::all_chip_variants", pin_lists["chiptype"], lists["chiptype"])
-    out += list_changes("mle_riscv_air_refs", pin_lists["air"], lists["air"])
+    if pin_lists:
+        out += list_changes("RiscvChipType::all_chip_variants", pin_lists["chiptype"],
+                            lists["chiptype"])
+        out += list_changes("mle_riscv_air_refs", pin_lists["air"], lists["air"])
+    else:
+        out.append(f"- `RiscvChipType::all_chip_variants`: {len(lists['chiptype'])} entries")
+        out.append(f"- `mle_riscv_air_refs`: {len(lists['air'])} entries")
     missing = []
     for lean_name, chip_name, air_name in lists["extracted"]:
         if chip_name not in lists["chiptype"]:
@@ -209,20 +238,34 @@ def compare_branch(out, branch, repo, clone, work, pin, pin_dir, pin_lists):
                + ("all in both lists" if not missing else "some missing"))
     out += missing
     out.append("")
+    return [f"{s} {name}" for s, name in rows if s != "same"] + missing
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("branches", nargs="*", default=["dev", "main"])
+    parser.add_argument("branches", nargs="*", help="Pico branches (default: dev main)")
     parser.add_argument("--repo", default=DEFAULT_REPO, help="Pico's git URL (default: %(default)s)")
     parser.add_argument("--work", type=Path, help="work directory, kept (default: a temporary one)")
+    parser.add_argument("--pico", type=Path, help="compare this local Pico checkout's commit instead")
+    parser.add_argument("--strict", action="store_true",
+                        help="also exit 1 when a change is found that the proofs do not cover")
     args = parser.parse_args()
+    if args.strict and not args.pico:
+        parser.error("--strict needs --pico")
+    if args.pico and (args.branches or args.repo != DEFAULT_REPO):
+        parser.error("--pico compares one local checkout: give no branch and no --repo")
+    args.branches = args.branches or ["dev", "main"]
 
     pin = read_pin()
     pin_tag = pin[0]
     # Absolute: the pinned extractor runs from extractor/, the copies' binaries from here.
     work = (args.work or Path(tempfile.mkdtemp(prefix="pico-drift-"))).resolve()
     work.mkdir(parents=True, exist_ok=True)
+    if args.pico:
+        status = compare_local(args.pico.resolve(), work, pin, args.strict)
+        if not args.work:
+            shutil.rmtree(work, ignore_errors=True)
+        return status
 
     report = [f"# Pico drift from the pin `{pin_tag}`", "",
               f"Compared against `{args.repo}`. The constraints are compared without the "
@@ -264,6 +307,42 @@ def main():
     if not args.work:
         shutil.rmtree(work, ignore_errors=True)
     return 1 if failed else 0
+
+
+def compare_local(pico, work, pin, strict):
+    """`--pico`: the checked-out commit of `pico` against the committed extraction files."""
+    out = [f"# Pico against the proofs' extraction (pin `{pin[0]}`)", "",
+           f"Compared the commit checked out in `{pico}` with `PicoFV/RV64IM/Extraction/`, "
+           "without the first line of each file, which names the commit.", ""]
+    try:
+        commit = run(["git", "rev-parse", "HEAD"], cwd=pico).stdout.strip()
+        changes = compare_commit(out, "HEAD", commit, pico, pico, work, pin,
+                                 ROOT / "PicoFV" / "RV64IM" / "Extraction", None)
+        # A pending file holds an older extraction on purpose, so it differs from any Pico.
+        pending = {line.strip().removesuffix(".lean")
+                   for line in (EXTRACTOR / "pending.txt").read_text().splitlines()
+                   if line.strip() and not line.startswith("#")}
+        held = [c for c in changes if c.split(" ", 1)[-1] in pending]
+        changes = [c for c in changes if c not in held]
+        if held:
+            out += ["**Pending** (extractor/pending.txt; not counted): "
+                    + ", ".join(f"`{c}`" for c in held), ""]
+    except Exception as e:  # reported like a branch that could not be compared
+        reason = str(e) if isinstance(e, NotCompared) else tail(traceback.format_exc())
+        publish("\n".join(out + ["**Not compared**:", "", "```", reason, "```", ""]) + "\n")
+        if os.environ.get("GITHUB_ACTIONS"):
+            print("::error::not compared (see the job summary)")
+        return 1
+    if changes:
+        out += ["**Not covered by the proofs**: the chips above that differ, were added or removed, "
+                "or left a chip list. The proofs in pico-fv must be repaired before they hold for "
+                "this commit.", ""]
+    publish("\n".join(out) + "\n")
+    if changes and strict:
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error::{len(changes)} finding(s) the proofs do not cover (see the job summary)")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

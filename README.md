@@ -145,7 +145,7 @@ The proofs are built from these pinned inputs:
 Build from the committed `lake-manifest.json`. `lakefile.toml` names two dependencies by branch
 (`sail-riscv-lean`'s `v4.28.0-rc1`, `LeanZKCircuit-Plonky3`'s `Dom/v4.28.0-rc1`), so
 `lake update` can move their pins. CI (`.github/workflows/ci.yml`) runs on every pull request
-and every push to `main`: its `extractor` job regenerates every generated file in
+and every push to `dev` or `main`: its `extractor` job regenerates every generated file in
 `PicoFV/RV64IM/Extraction/` from the pinned Pico and fails if one differs from the committed
 file, and its `build` job rebuilds the proofs and runs `scripts/fv-check/check.sh`.
 

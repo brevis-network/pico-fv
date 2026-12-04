@@ -232,7 +232,7 @@ The other inputs are pinned as well:
 - The extractor: Rust `nightly-2026-09-27` (`extractor/rust-toolchain.toml`); Pico and Plonky3 in
   `extractor/Cargo.toml` and `extractor/Cargo.lock`.
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: its
+CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `dev` or `main`: its
 `extractor` job regenerates every generated file from the pinned Pico and fails if
 one differs from the committed file, and its `build` job rebuilds the proofs and runs `check.sh`.
 
