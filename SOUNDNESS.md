@@ -196,7 +196,7 @@ files this document cites, but for the two new Blake2b files, are unchanged. If 
 a later version, these claims have not been checked there yet.
 
 A chip's constraints also cannot show which chips receive its messages. At
-the pin the CPU chip's memory dispatch has a second receiver, `MemoryUnalignedChip`, which serves
+v3.2.0 the CPU chip's memory dispatch has a second receiver, `MemoryUnalignedChip`, which serves
 misaligned loads and stores, so the memory promise does not say an address is aligned (see
 A4), and the Program table serves a second message, the code range (see A6).
 
