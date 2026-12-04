@@ -2,8 +2,8 @@ import PicoFV.RV64IM.Constraints.CpuChip
 import PicoFV.RV64IM.Constraints.CpuChipInterpretations
 import PicoFV.RV64IM.RVSail.Opcodes.Opcodes
 
--- Twice the most any declaration here uses (207,078 at 003de7e), so a proof that
--- stops terminating fails at its theorem instead of at the CI job's time-out.
+-- Twice the most any declaration here uses, so a proof that stops terminating
+-- fails at its theorem instead of at the CI job's time-out.
 set_option maxHeartbeats 420_000
 set_option maxRecDepth 1_000_000
 set_option linter.constructorNameAsVariable false

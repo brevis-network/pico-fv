@@ -1,8 +1,8 @@
 import PicoFV.RV64IM.Equivalence.LoadHelpers
 import PicoFV.RV64IM.RVSail.Opcodes.ld
 
--- Twice the most any declaration here uses (1,264,881 at 003de7e), so a proof that
--- stops terminating fails at its theorem instead of at the CI job's time-out.
+-- Twice the most any declaration here uses, so a proof that stops terminating
+-- fails at its theorem instead of at the CI job's time-out.
 set_option maxHeartbeats 2_600_000
 
 /-!
