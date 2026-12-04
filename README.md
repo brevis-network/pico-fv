@@ -50,10 +50,11 @@ Pico v3.2.0, commit [`fcfa50462`](https://github.com/brevis-network/pico/commit/
 
 Each proof is about the Pico revision named in the first line of the `PicoFV/RV64IM/Extraction/`
 file it uses; every file is extracted from the pinned commit (`extractor/pending.txt`, the list of
-files that predate it, is empty). Pico has two memory chips, the read/write chip and a second one
-for misaligned loads and stores; both are proven at v3.2.0 (see [SOUNDNESS.md](SOUNDNESS.md), A4).
-What this README says about the chips was checked at v3.2.0; if the pin above names a later
-version, it has not been checked there yet.
+files that predate it, is empty). The CPU's memory dispatch has two receivers at v3.2.0, the
+read/write chip and a chip for misaligned loads and stores; both are proven (see
+[SOUNDNESS.md](SOUNDNESS.md), A4). Pico's other memory chips are not covered (A5).
+[SOUNDNESS.md](SOUNDNESS.md#pinned-inputs) says at which Pico version each hand-written claim was
+checked; if the pin above names a version later than v3.2.0, they have not been checked there yet.
 [SOUNDNESS.md](SOUNDNESS.md) says what the proofs establish and what they trust.
 
 For each opcode, the equivalence theorem states: under the chip's row
@@ -152,7 +153,8 @@ file, and its `build` job rebuilds the proofs and runs `scripts/fv-check/check.s
 After `lake build`, `scripts/fv-check/check.sh` checks the top-level theorems
 listed in `scripts/fv-check/theorems.d/`: the two memory chips' specifications,
 the specifications of the ten ALU chips
-(Add, Sub, Addw, Subw, Bitwise, Mul, Lt, DivRem, SLL, ShiftRight), and the
+(Add, Sub, Addw, Subw, Bitwise, Mul, Lt, DivRem, SLL, ShiftRight), the CPU chip's duties as a
+sender, the `code_range` gadget's specification, and the
 equivalence theorems (listed above), with
 `Equivalence.utype_row_cases`, which shows that the unchecked column forms of the
 `LUI` and `AUIPC` theorems (`equivalence_LUI_row`, `equivalence_AUIPC_row`) together
