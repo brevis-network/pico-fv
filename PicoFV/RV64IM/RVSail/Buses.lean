@@ -1431,10 +1431,7 @@ namespace RV64IM_Interactions
       tauto
 
     /-! The five checks above leave out `CodeRange`; these are their counterparts for it. A row
-        that sends code-range messages, as a store row of a memory chip does, takes both. They
-        are kept apart because adding `CodeRange` to the five made the branch and jump
-        equivalence proofs (`Equivalence/BType.lean`, `Jumps.lean`) time out, though no CPU row
-        has a code-range message. -/
+        that sends code-range messages, as a store row of a memory chip does, takes both. -/
 
     def bus_row_code_range_axioms (row : BusRow) : Prop :=
       List.Forall id (row.CodeRange.map (BusEntry.axioms FKB))
