@@ -1,7 +1,5 @@
 import PicoFV.RV64IM.Equivalence.Common
 
-set_option maxHeartbeats 6_000_000
-
 /-!
 The lemmas the seven load column forms (`LoadLB.lean` … `LoadLD.lean`) share.
 -/

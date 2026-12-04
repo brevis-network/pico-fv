@@ -1,7 +1,9 @@
 import PicoFV.RV64IM.Equivalence.LoadHelpers
 import PicoFV.RV64IM.RVSail.Opcodes.lh
 
-set_option maxHeartbeats 6_000_000
+-- Twice the most any declaration here uses (963,556 at 003de7e), so a proof that
+-- stops terminating fails at its theorem instead of at the CI job's time-out.
+set_option maxHeartbeats 2_000_000
 
 /-!
 `equivalence_LH_row`, the column form of `equivalence_LH` (in `Loads.lean`).

@@ -1,6 +1,5 @@
 import PicoFV.RV64IM.Equivalence.Common
 
-set_option maxHeartbeats 1_000_000
 set_option maxRecDepth 1_000_000
 set_option linter.constructorNameAsVariable false
 

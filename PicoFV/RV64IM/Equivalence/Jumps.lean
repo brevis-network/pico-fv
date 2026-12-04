@@ -1,6 +1,8 @@
 import PicoFV.RV64IM.Equivalence.Common
 
-set_option maxHeartbeats 1_000_000
+-- Twice the most any declaration here uses (121,217 at 003de7e), so a proof that
+-- stops terminating fails at its theorem instead of at the CI job's time-out.
+set_option maxHeartbeats 250_000
 
 namespace Equivalence
 
