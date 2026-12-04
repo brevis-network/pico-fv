@@ -18,8 +18,18 @@ must be justified by its source and checked before it is merged.
 
 ## Branches
 
-`main` holds the reviewed results, proved against the Pico commit `extractor/` pins. Pull
-requests target `main`.
+Each branch is proved against the Pico commit `extractor/` pins, and follows the Pico branch of
+the same name:
+
+- `dev` holds the reviewed results for Pico's `dev`. Pull requests target `dev`.
+- `main` holds them for Pico's `main`. `dev` is merged into `main` when Pico merges its `dev`
+  into its `main`.
+
+The pin moves only when it has to: while Pico's `dev` constrains the extracted chips as the pin
+does, `dev` keeps the pin it has. Pico's CI runs `scripts/ci/drift.py --pico <checkout> --strict`
+on its pull requests into `dev` and `main` and on pushes to them, against the pico-fv branch of
+the same name. It does not block a merge. When it fails, a pull request into `dev` moves the pin
+to that Pico commit and repairs the proofs.
 
 ## Layout and ownership
 
