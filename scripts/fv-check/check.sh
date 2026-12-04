@@ -23,6 +23,9 @@ if ! lake env lean "$dir/Report.lean" > "$tmp/report"; then
   exit 1
 fi
 
+# timing only, never merged
+grep -m1 'model name' /proc/cpuinfo || true; nproc || true
+/usr/bin/time -p lake env lean "$dir/ReportTimed.lean" 2>&1 | grep -E '^(TIME|real|user|sys)' || true
 status=0
 expected=$(cat "$dir"/theorems.d/*.txt | grep -c . || true)
 found=$(grep -c '^AXIOMS ' "$tmp/report" || true)
