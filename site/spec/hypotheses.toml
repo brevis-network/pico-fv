@@ -1,0 +1,41 @@
+# One entry per kind of assumption. A hypothesis takes the kind whose `heads` match the constant
+# it is about (under its own ∀s). Each text describes that constant applied to a row `r`; the
+# Lean beside it shows which rows. Stamped with `build.py --stamp kind:<key>`.
+
+[kind.constraints]
+title = "The chip's constraints hold"
+heads = ["*.Extraction.allHold"]
+section = "A1"
+text = """`allHold air r`: the chip's bus messages are the extracted ones (`constrain_interactions`), \
+and each of the chip's extracted constraints holds at row `r`."""
+
+[kind.bus-promise]
+title = "Promises of the messages at multiplicity 1"
+heads = ["RV64IM_Interactions.bus_row_wf_asm"]
+section = "A3"
+text = """`bus_row_wf_asm (bus_row air r)`: every message of row `r` on the Program, ALU, Byte, State \
+and Memory buses whose multiplicity is 1 satisfies its bus's promise (`wf_properties`). \
+Code-range messages are not covered."""
+
+[kind.bus-externals]
+title = "Externals of the messages at multiplicity −1"
+heads = ["RV64IM_Interactions.bus_row_ext_asm"]
+section = "A3"
+text = """`bus_row_ext_asm (bus_row air r)`: every message of row `r` on the Program, ALU, Byte, State \
+and Memory buses whose multiplicity is −1 satisfies its bus's `externals`. \
+Code-range messages are not covered."""
+
+[kind.control-flow]
+title = "The whole-trace assumption on the final pc"
+heads = ["Equivalence.pico_CpuChip_control_flow_assumptions"]
+section = "A3, The whole-trace assumption"
+text = """Public values 43 and 44 of the CPU chip, the two 16-bit pieces of the chunk's final pc: 43 is \
+a multiple of 4, both are below 2^16, and 43 + 65536 · 44 is below 0x7800_0000. The chip does not \
+check this; SOUNDNESS.md gives where Pico enforces it."""
+
+[kind.operation-reads]
+title = "The row's reads agree with the state"
+heads = ["RV64IM.OperationEffect.hypotheses"]
+section = "A3"
+text = """The hypotheses `operation_list_effect` collects from the row's bus operations hold in `state`: \
+each pc, register or memory value the row reads is the value `state` holds."""

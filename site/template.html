@@ -1,8 +1,476 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>pico-fv statements</title></head>
-<body><main id="app"></main>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pico-fv statements</title>
+<style>
+/* Palette: Brevis orange, amber, blue and indigo on warm grey; slate text. Light and dark. */
+:root {
+  --bg: #EFEDEA; --bg-2: #E6E3DE; --surface: #F6F5F2; --rule: #D6D2CB; --rule-strong: #9C978F;
+  --fg: #1B1E26; --fg-2: #2B303B; --muted: #5D6270;
+  --accent: #B84400; --accent-line: #FF5E00; --blue: #3736DC; --blue-ink: #25239E; --link: #3736DC;
+  --code-bg: #E6E3DE; --select: #D6DDFB;
+  --ok: #1E6B3E; --ok-soft: #CCE6D4; --warn: #7F5A00; --warn-soft: #FBE6C4; --bad: #B3261E; --bad-soft: #F3D8CF;
+  --amber: #FFAA48; --wash-1: rgba(47, 92, 255, 0.07); --wash-2: rgba(255, 94, 0, 0.07); --wash-3: rgba(255, 170, 72, 0.18);
+  --t-def: #3736DC; --t-struct: #765BA7; --t-thm: #00965A; --t-ext: #5D6270; --t-local: #B84400;
+  --shadow: 0 2px 4px rgba(27, 30, 38, .08), 0 8px 24px rgba(27, 30, 38, .10);
+  --font-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15171D; --bg-2: #1B1E25; --surface: #20232B; --rule: #343843; --rule-strong: #555B68;
+  --fg: #EFEDEA; --fg-2: #C8C9CF; --muted: #969AA5;
+  --accent: #FF8A4A; --accent-line: #FF6E1A; --blue: #8CA2FF; --blue-ink: #BAC7FF; --link: #8CA2FF;
+  --code-bg: #23262E; --select: #26346B;
+  --ok: #5FCB8A; --ok-soft: #1A3624; --warn: #E8BE45; --warn-soft: #3A2E16; --bad: #F08A7E; --bad-soft: #3C2823;
+  --wash-1: rgba(92, 127, 255, 0.12); --wash-2: rgba(255, 110, 26, 0.11); --wash-3: rgba(255, 183, 102, 0.1);
+  --t-def: #8CA2FF; --t-struct: #A68AD8; --t-thm: #26AD69; --t-ext: #969AA5; --t-local: #FF8A4A;
+  --shadow: 0 2px 4px rgba(0, 0, 0, .4), 0 14px 36px -8px rgba(0, 0, 0, .65);
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15171D; --bg-2: #1B1E25; --surface: #20232B; --rule: #343843; --rule-strong: #555B68;
+  --fg: #EFEDEA; --fg-2: #C8C9CF; --muted: #969AA5;
+  --accent: #FF8A4A; --accent-line: #FF6E1A; --blue: #8CA2FF; --blue-ink: #BAC7FF; --link: #8CA2FF;
+  --code-bg: #23262E; --select: #26346B;
+  --ok: #5FCB8A; --ok-soft: #1A3624; --warn: #E8BE45; --warn-soft: #3A2E16; --bad: #F08A7E; --bad-soft: #3C2823;
+  --wash-1: rgba(92, 127, 255, 0.12); --wash-2: rgba(255, 110, 26, 0.11); --wash-3: rgba(255, 183, 102, 0.1);
+  --t-def: #8CA2FF; --t-struct: #A68AD8; --t-thm: #26AD69; --t-ext: #969AA5; --t-local: #FF8A4A;
+  --shadow: 0 2px 4px rgba(0, 0, 0, .4), 0 14px 36px -8px rgba(0, 0, 0, .65);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--fg-2); font: 16px/1.55 var(--font-body); }
+body { margin: 0; }
+::selection { background: var(--select); }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; border-radius: 2px; }
+main:focus, main:focus-visible { outline: none; }
+code, .mono { font-family: var(--font-mono); font-size: .88em; }
+code { background: var(--code-bg); padding: .05em .3em; border-radius: 3px; }
+
+/* the bar runs edge to edge */
+header.bar { position: sticky; top: 0; z-index: 20; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+  padding: .55rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--rule); }
+header.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, var(--accent-line) 0 33%, var(--amber) 33% 66%, var(--blue) 66%); }
+.brand { font-family: var(--font-display); font-weight: 700; color: var(--fg); font-size: 1.05rem; white-space: nowrap; }
+.pin { color: var(--muted); font-size: .82rem; display: flex; gap: .9rem; flex-wrap: wrap; }
+.pin b { color: var(--fg-2); font-weight: 600; }
+.bar .grow { flex: 1; }
+.search { position: relative; }
+.search input { width: 18rem; max-width: 60vw; font: inherit; font-size: .9rem; padding: .3rem .6rem; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--rule-strong); border-radius: 4px; }
+.search ol { position: absolute; right: 0; top: 2.2rem; width: min(34rem, 92vw); max-height: 70vh; overflow: auto; margin: 0;
+  padding: .3rem 0; list-style: none; background: var(--surface); border: 1px solid var(--rule); box-shadow: var(--shadow); }
+.search li a { display: block; padding: .3rem .8rem; color: var(--fg-2); }
+.search li a[aria-selected="true"], .search li a:hover { background: var(--wash-1); text-decoration: none; }
+.search li small { color: var(--muted); display: block; }
+button.theme { font: inherit; font-size: .82rem; background: none; border: 1px solid var(--rule-strong); color: var(--fg-2);
+  border-radius: 4px; padding: .2rem .5rem; cursor: pointer; }
+
+main { max-width: 74rem; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
+body.sheet-open main { margin-right: min(40rem, 46vw); margin-left: max(1.25rem, calc((100vw - min(40rem, 46vw) - 74rem) / 2)); }
+h1 { font-family: var(--font-display); color: var(--fg); font-size: 1.6rem; line-height: 1.2; margin: .2rem 0 .3rem; overflow-wrap: anywhere; }
+h2 { font-family: var(--font-display); color: var(--fg); font-size: 1.1rem; margin: 2rem 0 .5rem; }
+h1 + .sub { color: var(--muted); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.status { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; font-size: .85rem; color: var(--muted);
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: .45rem 0; margin: .6rem 0 1rem; }
+.status b { color: var(--fg-2); font-weight: 600; }
+.gloss { font-size: 1.08rem; color: var(--fg); max-width: 50rem; margin: .8rem 0; }
+.note { color: var(--muted); font-size: .88rem; }
+
+/* English state marks: each a word as well as a colour */
+.en { max-width: 38rem; }
+.mark { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em; padding: 0 .35rem; border-radius: 3px; margin-right: .35rem; vertical-align: .08em; }
+.mark.unreviewed { background: var(--warn-soft); color: var(--warn); }
+.mark.stale { background: var(--bad-soft); color: var(--bad); }
+.mark.kind { background: var(--wash-1); color: var(--blue-ink); }
+.mark.none { color: var(--muted); padding-left: 0; }
+.en.empty { color: var(--muted); font-style: italic; }
+
+/* the statement table: Lean and English side by side, stacked on a phone */
+table.stmt { width: 100%; border-collapse: collapse; margin: .5rem 0 1rem; }
+table.stmt th { text-align: left; font-family: var(--font-display); color: var(--fg); font-size: .95rem; padding: 1.1rem 0 .3rem; border-bottom: 2px solid var(--rule-strong); }
+table.stmt td { vertical-align: top; padding: .55rem .8rem .55rem 0; border-bottom: 1px solid var(--rule); }
+table.stmt td.name { width: 11rem; font-family: var(--font-mono); font-size: .82rem; color: var(--t-local); overflow-wrap: anywhere; }
+table.stmt td.name small { display: block; color: var(--muted); font-family: var(--font-body); font-size: .74rem; }
+table.stmt td.lean { width: 50%; }
+table.stmt tr.quiet td { color: var(--muted); }
+table.stmt tr.quiet td.lean pre { opacity: .75; }
+tr.concl td { background: var(--wash-3); }
+pre.lean { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .84rem/1.5 var(--font-mono); color: var(--fg); }
+pre.src { margin: .4rem 0; padding: .7rem .9rem; background: var(--code-bg); border-radius: 4px; overflow-x: auto; white-space: pre; font: .8rem/1.5 var(--font-mono); color: var(--fg); }
+pre.src .cm { color: var(--muted); }
+pre.src .markline { background: var(--wash-3); display: inline-block; min-width: 100%; }
+.t-def { color: var(--t-def); } .t-struct { color: var(--t-struct); } .t-thm { color: var(--t-thm); }
+.t-ext { color: var(--t-ext); } .t-local { color: var(--t-local); }
+a.tok { color: inherit; border-bottom: 1px dotted currentColor; }
+a.tok:hover { text-decoration: none; background: var(--wash-1); }
+a.tok.op { border-bottom: 0; color: inherit; }
+span.tok.hl, a.tok.hl { background: var(--wash-2); }
+abbr.notation { text-decoration: underline dotted var(--accent); cursor: help; }
+details { margin: .6rem 0; }
+details > summary { cursor: pointer; color: var(--fg-2); font-weight: 600; font-size: .92rem; }
+details > summary small { color: var(--muted); font-weight: 400; }
+ul.plain { margin: .3rem 0; padding-left: 1.1rem; }
+ul.cols { columns: 2 18rem; }
+
+/* definition trail: a side sheet */
+aside.sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(40rem, 46vw); z-index: 30; overflow: auto;
+  background: var(--surface); border-left: 1px solid var(--rule); box-shadow: var(--shadow); padding: 0 1.2rem 4rem; }
+aside.sheet[hidden] { display: none; }
+.crumbs { position: sticky; top: 0; background: var(--surface); padding: .7rem 0 .5rem; border-bottom: 1px solid var(--rule);
+  display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; font-size: .8rem; z-index: 1; }
+.crumbs a, .crumbs span { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.crumbs .sep { color: var(--muted); }
+.crumbs .close { margin-left: auto; font: inherit; background: none; border: 1px solid var(--rule-strong); border-radius: 4px; color: var(--fg-2); cursor: pointer; }
+aside.sheet h1 { font-size: 1.2rem; margin-top: 1rem; }
+.tip { position: fixed; z-index: 40; max-width: min(36rem, 90vw); background: var(--surface); border: 1px solid var(--rule);
+  box-shadow: var(--shadow); padding: .5rem .7rem; font-size: .8rem; pointer-events: none; }
+.tip pre { margin: 0; white-space: pre-wrap; font: .78rem/1.45 var(--font-mono); color: var(--fg); }
+.tip .k { color: var(--muted); font-size: .72rem; }
+.groups h2 { margin-top: 1.4rem; }
+.groups ul { columns: 2 22rem; padding-left: 1.1rem; }
+
+@media (max-width: 760px) {
+  body.sheet-open main { margin: 0 auto; }
+  aside.sheet { width: 100vw; }
+  table.stmt, table.stmt tbody, table.stmt tr, table.stmt td { display: block; width: auto !important; }
+  table.stmt tr { border-bottom: 1px solid var(--rule); padding: .4rem 0; }
+  table.stmt td { border: 0; padding: .2rem 0; }
+  .search input { width: 100%; max-width: none; }
+  .search { order: 5; flex-basis: 100%; }
+  .pin { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#/">pico-fv statements</a>
+  <div class="pin" id="pin"></div>
+  <div class="grow"></div>
+  <div class="search" role="search">
+    <input id="q" type="search" placeholder="Search results, definitions  ( / )" aria-label="Search" autocomplete="off"
+      aria-controls="results" aria-expanded="false">
+    <ol id="results" role="listbox" hidden></ol>
+  </div>
+  <button class="theme" id="theme" type="button" aria-label="Colour scheme">Auto</button>
+</header>
+<main id="app" tabindex="-1"></main>
+<aside class="sheet" id="sheet" hidden aria-label="Definition"></aside>
+<div class="tip" id="tip" hidden></div>
 <script>
+"use strict";
 const FV = /*FV-DATA*/null;
-document.getElementById("app").textContent =
-  FV.theorems.length + " checked results, " + Object.keys(FV.definitions).length + " definitions";
-</script></body></html>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const short = n => n.split(".").pop();
+const sha = FV.meta.sha, repo = FV.meta.repo;
+const thmByName = new Map(FV.theorems.map((t, i) => [t.name, i]));
+const kindOfHead = new Map();
+for (const [k, v] of Object.entries(FV.kinds)) for (const h of v.heads) kindOfHead.set(h, k);
+
+/* ---------- data files, loaded on demand by <script>, which works from disk ---------- */
+const chunks = new Map(), waiting = new Map();
+FV.loaded = (module, data) => {
+  const defs = new Map(data.defs.map(d => [d.name, d]));
+  chunks.set(module, { defs, sources: data.sources });
+  for (const f of waiting.get(module) || []) f();
+  waiting.delete(module);
+};
+function loadChunk(module) {
+  if (chunks.has(module)) return Promise.resolve(chunks.get(module));
+  return new Promise((res, rej) => {
+    if (!waiting.has(module)) {
+      waiting.set(module, []);
+      const s = document.createElement("script");
+      s.src = "data/" + module + ".js";
+      s.onerror = () => rej(new Error("data/" + module + ".js did not load"));
+      document.head.appendChild(s);
+    }
+    waiting.get(module).push(() => res(chunks.get(module)));
+  });
+}
+async function getDef(name) {
+  const ix = FV.definitions[name];
+  if (!ix) return null;
+  const c = await loadChunk(ix[1]);
+  const d = c.defs.get(name);
+  return { ...d, module: ix[1], src: d.source ? c.sources[d.source] : null };
+}
+function role(name) {
+  if (thmByName.has(name)) return "thm";
+  const ix = FV.definitions[name];
+  if (ix) return ix[0] === "theorem" ? "thm" : (ix[0] === "structure" || ix[0] === "inductive") ? "struct" : "def";
+  return "ext";
+}
+
+/* ---------- routes: #/, #/t/<name>, #/d/<name>; a trail of definitions follows after "|" ---------- */
+function parse() {
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  const [base, ...trail] = h.split("|");
+  const m = base.match(/^(t|d)\/(.+)$/);
+  return { view: m ? m[1] : "home", name: m ? m[2] : null, trail };
+}
+function href(view, name, trail = []) {
+  return "#/" + (view === "home" ? "" : view + "/" + encodeURIComponent(name)) + trail.map(t => "|" + encodeURIComponent(t)).join("");
+}
+function withTrail(trail) { const r = parse(); return href(r.view, r.name, trail); }
+
+/* ---------- Lean tokens ---------- */
+function renderTokens(tokens, trailBase) {
+  let out = "";
+  for (const t of tokens) {
+    if (typeof t === "string") { out += esc(t); continue; }
+    const [text, r] = t;
+    if (typeof r === "number" && r >= 0) {
+      const name = FV.names[r];
+      /* spaces stay outside the link; a link on notation alone (`(`, `=`) is not underlined */
+      const [, lead, core, trail] = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      const op = /[\p{L}\p{N}]/u.test(core) ? "" : " op";
+      out += esc(lead) + `<a class="tok${op} t-${role(name)}" href="${withTrail([...trailBase, name])}" data-c="${esc(name)}">${esc(core)}</a>` + esc(trail);
+    } else {
+      const l = r === -1 ? text : r;
+      out += `<span class="tok t-local" data-l="${esc(l)}">${esc(text)}</span>`;
+    }
+  }
+  return out;
+}
+/* source as written: links at [offset, length, target]; comments greyed; notations explained */
+function renderSource(src, trailBase, mark) {
+  if (!src) return "";
+  const [line0, text, links] = src;
+  let out = "", at = 0;
+  const notation = s => s.replace(/\b[A-Z][A-Za-z0-9_]*\b/g, w => FV.meta.notations[w]
+    ? `<abbr class="notation" title="notation for ${esc(FV.meta.notations[w][0])}, ${esc(FV.meta.notations[w][1])}">${w}</abbr>` : w);
+  const plain = s => notation(esc(s)).replace(/(--[^\n]*)/g, '<span class="cm">$1</span>');
+  for (const [o, n, target] of links) {
+    out += plain(text.slice(at, o));
+    out += `<a class="tok t-${role(target)}" href="${withTrail([...trailBase, target])}" data-c="${esc(target)}">${esc(text.slice(o, o + n))}</a>`;
+    at = o + n;
+  }
+  out += plain(text.slice(at));
+  if (mark) {
+    const lines = out.split("\n");
+    const i = mark - line0;
+    if (lines[i] !== undefined) lines[i] = `<span class="markline">${lines[i]}</span>`;
+    out = lines.join("\n");
+  }
+  return `<pre class="src">${out}</pre>`;
+}
+function md(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
+function english(entry, key, fallback) {
+  if (entry && entry.text && entry.text[key]) {
+    const m = { current: "", stale: '<span class="mark stale">Written for an earlier statement</span>',
+      edited: '<span class="mark stale">Edited since review</span>' }[entry.status] ?? '<span class="mark unreviewed">Not yet reviewed</span>';
+    return `<div class="en">${m}${md(entry.text[key])}</div>`;
+  }
+  if (fallback) return fallback;
+  return '<div class="en empty">No English yet</div>';
+}
+function lines(sh, range) {
+  return `${repo}/blob/${sha}/${sh.replace(/\./g, "/")}.lean#L${range[0][0]}-L${range[1][0]}`;
+}
+
+/* ---------- statement reader ---------- */
+function binderRow(b, t, trail) {
+  const en = t.english;
+  const hyp = en && en.text && en.text.hyp && en.text.hyp[b.name];
+  let eng;
+  if (hyp) eng = english({ text: { h: hyp }, status: en.status }, "h");
+  else if (b.prop && b.head && kindOfHead.has(b.head)) {
+    const k = FV.kinds[kindOfHead.get(b.head)];
+    eng = english({ text: { h: k.text.text }, status: k.status }, "h");
+  } else eng = b.kind === "instance" ? '<div class="en note">An instance argument, found by Lean.</div>'
+    : '<div class="en empty">No English yet</div>';
+  const kind = b.prop && b.head && kindOfHead.has(b.head) ? FV.kinds[kindOfHead.get(b.head)] : null;
+  const tag = kind ? `<span class="mark kind" title="Kind of assumption; SOUNDNESS.md ${esc(kind.text.section)}">${esc(kind.text.title)} · ${esc(kind.text.section)}</span>` : "";
+  const label = { implicit: "implicit", instance: "instance", strict: "strict implicit", explicit: "" }[b.kind];
+  const quiet = !b.prop && b.kind !== "explicit";
+  return `<tr class="${quiet ? "quiet" : ""}"><td class="name">${esc(b.name)}${label ? `<small>${label}</small>` : ""}</td>
+    <td class="lean"><pre class="lean">${renderTokens(b.tokens, trail)}</pre></td><td>${tag ? tag + "<br>" : ""}${eng}</td></tr>`;
+}
+function reader(t, trail) {
+  const params = t.binders.filter(b => !b.prop), hyps = t.binders.filter(b => b.prop);
+  const st = t.english ? t.english.status : "none";
+  const stWord = { current: "reviewed", unreviewed: "written, not yet reviewed", stale: "written for an earlier statement", edited: "edited since review", none: "none yet" }[st];
+  const doc = t.doc ? `<details><summary>Docstring <small>in the Lean file</small></summary><p>${md(t.doc)}</p></details>` : "";
+  return `
+  <div class="note"><a href="#/">All results</a> · ${esc(t.group)}</div>
+  <h1>${esc(short(t.name))}</h1>
+  <div class="sub mono">${esc(t.name)}</div>
+  <div class="status">
+    <span>at <b class="mono">${sha.slice(0, 9)}</b></span>
+    <span><a href="${lines(t.module, t.range)}">${esc(t.module.replace(/^PicoFV\./, ""))}:${t.range[0][0]}</a></span>
+    <span>axioms <b>${esc(t.axiomClass)}</b></span>
+    <span>statement <b class="mono">${t.hash}</b></span>
+    <span>English <b>${stWord}</b></span>
+  </div>
+  ${t.english && t.english.text.gloss ? `<div class="gloss">${english(t.english, "gloss")}</div>` : ""}
+  ${doc}
+  <table class="stmt">
+    <tr><th colspan="3">Parameters</th></tr>
+    ${params.map(b => binderRow(b, t, trail)).join("") || '<tr><td colspan="3" class="note">None</td></tr>'}
+    <tr><th colspan="3">Assumes</th></tr>
+    ${hyps.map(b => binderRow(b, t, trail)).join("") || '<tr><td colspan="3" class="note">Nothing</td></tr>'}
+    <tr><th colspan="3">Concludes</th></tr>
+    <tr class="concl"><td class="name"></td><td class="lean"><pre class="lean">${renderTokens(t.conclusion, trail)}</pre></td>
+      <td>${english(t.english, "concl")}</td></tr>
+  </table>
+  <details><summary>Axioms <small>${t.axioms.length}, ${esc(t.axiomClass)}</small></summary>
+    <ul class="plain">${t.axioms.map(a => `<li><code>${esc(a)}</code></li>`).join("")}</ul></details>
+  <details><summary>As checked <small>one line, as <code>signatures.txt</code> records it</small></summary>
+    <pre class="lean">${renderTokens(t.tokens, trail)}</pre></details>
+  <details><summary>As written <small>the source up to its proof</small></summary>
+    ${renderSource(t.source, trail)}</details>`;
+}
+
+/* ---------- definitions, in the sheet or as a page ---------- */
+async function definition(name, trail) {
+  if (thmByName.has(name)) {
+    const t = FV.theorems[thmByName.get(name)];
+    return `<h1>${esc(short(name))}</h1><div class="sub mono">${esc(name)}</div>
+      <p>A checked result. <a href="${href("t", name)}">Open it</a>.</p>
+      <pre class="lean">${renderTokens(t.tokens, trail)}</pre>`;
+  }
+  const ext = FV.external[name];
+  if (ext) return `<h1>${esc(short(name))}</h1><div class="sub mono">${esc(name)}</div>
+    <div class="status"><span>${esc(ext.kind)}</span><span>${esc(ext.module)}</span><span>a dependency, not part of this repository</span>
+    ${ext.url ? `<span><a href="${ext.url}">source</a></span>` : ""}</div>
+    ${ext.doc ? `<p>${md(ext.doc)}</p>` : ""}<pre class="lean">${esc(ext.type)}</pre>`;
+  const d = await getDef(name);
+  if (!d) return `<h1>${esc(name)}</h1><p class="note">Not in the data.</p>`;
+  const reached = d.reachedBy.map(i => FV.theorems[i].name);
+  const ownLines = d.src && !d.generated ? `<span><a href="${repo}/blob/${sha}/${d.module.replace(/\./g, "/")}.lean#L${d.src[0]}">${esc(d.module.replace(/^PicoFV\./, ""))}:${d.src[0]}</a></span>` : "";
+  let source;
+  if (d.src && d.generated) source = `<p class="note">Generated by the command below${d.mark ? "; the marked line names it" : ""}.</p>${renderSource(d.src, trail, d.mark)}`;
+  else if (d.src) source = renderSource(d.src, trail);
+  else if (d.parent) source = `<p class="note">Generated by Lean for <a class="tok t-${role(d.parent)}" href="${withTrail([...trail, d.parent])}">${esc(d.parent)}</a>; no source of its own.</p>`;
+  else source = `<p class="note">Generated by Lean; no source of its own.</p>`;
+  return `<h1>${esc(short(name))}</h1><div class="sub mono">${esc(name)}</div>
+    <div class="status"><span>${esc(d.kind)}</span>${ownLines}<span>fingerprint <b class="mono">${d.fingerprint}</b></span>
+      <span>in the statements of <b>${reached.length}</b> results</span></div>
+    ${d.english ? english(d.english, "text") : ""}
+    ${d.doc ? `<p>${md(d.doc)}</p>` : ""}
+    <pre class="lean">${renderTokens(d.tokens, trail)}</pre>
+    <h2>Source</h2>${source}
+    <details><summary>Results whose statements reach it <small>${reached.length}</small></summary>
+      <ul class="plain cols">${reached.map(n => `<li><a href="${href("t", n)}">${esc(n)}</a></li>`).join("")}</ul></details>
+    <details><summary>Definitions it uses <small>${d.uses.length}</small></summary>
+      <ul class="plain cols">${d.uses.map(n => `<li><a class="tok t-${role(n)}" href="${withTrail([...trail, n])}">${esc(n)}</a></li>`).join("")}</ul></details>`;
+}
+
+/* ---------- home: every result by group (the coverage views come later) ---------- */
+function home() {
+  const groups = new Map();
+  for (const t of FV.theorems) { if (!groups.has(t.group)) groups.set(t.group, []); groups.get(t.group).push(t); }
+  return `<h1>${FV.theorems.length} checked results</h1>
+    <p class="note">Each is a Lean theorem the checker reviews; its statement is shown as <code>signatures.txt</code> records it.</p>
+    <div class="groups">${[...groups].map(([g, ts]) => `<h2>${esc(g)} <small class="note">${ts.length}</small></h2>
+      <ul>${ts.map(t => `<li><a href="${href("t", t.name)}">${esc(t.name)}</a>${t.english ? "" : ""}</li>`).join("")}</ul>`).join("")}</div>`;
+}
+
+/* ---------- render ---------- */
+let lastBase = null;
+async function render() {
+  const r = parse(), app = $("#app"), sheet = $("#sheet");
+  const base = r.view + "/" + r.name;
+  if (base !== lastBase) {
+    if (r.view === "t" && thmByName.has(r.name)) app.innerHTML = reader(FV.theorems[thmByName.get(r.name)], []);
+    else if (r.view === "d") app.innerHTML = await definition(r.name, []);
+    else app.innerHTML = home();
+    document.title = (r.name ? short(r.name) + " · " : "") + "pico-fv statements";
+    if (lastBase !== null) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
+    lastBase = base;
+  }
+  /* the main view's links carry the trail they start; re-render its links when the trail changes */
+  if (r.trail.length) {
+    const name = r.trail[r.trail.length - 1];
+    const crumbs = r.trail.map((n, i) => i === r.trail.length - 1
+      ? `<span aria-current="true">${esc(short(n))}</span>`
+      : `<a href="${withTrail(r.trail.slice(0, i + 1))}">${esc(short(n))}</a>`).join('<span class="sep">›</span>');
+    sheet.innerHTML = `<nav class="crumbs" aria-label="Trail">${crumbs}<button class="close" type="button" id="close">Close (Esc)</button></nav>`
+      + await definition(name, r.trail);
+    sheet.hidden = false; document.body.classList.add("sheet-open");
+    $("#close").onclick = closeSheet;
+    sheet.scrollTop = 0;
+  } else { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("sheet-open"); }
+}
+function closeSheet() { const r = parse(); location.hash = href(r.view, r.name); }
+window.addEventListener("hashchange", render);
+
+/* ---------- hover: a definition's type; a local's other occurrences ---------- */
+const tip = $("#tip");
+let tipFor = null;
+document.addEventListener("mouseover", async e => {
+  const a = e.target.closest("[data-c]"), l = e.target.closest("[data-l]");
+  document.querySelectorAll(".tok.hl").forEach(x => x.classList.remove("hl"));
+  if (l) { const scope = l.closest("table, pre, aside") || document; scope.querySelectorAll(`[data-l="${CSS.escape(l.dataset.l)}"]`).forEach(x => x.classList.add("hl")); }
+  if (!a) { tip.hidden = true; tipFor = null; return; }
+  const name = a.dataset.c; tipFor = name;
+  let body;
+  if (FV.external[name]) body = `<pre>${esc(FV.external[name].type)}</pre>`;
+  else if (thmByName.has(name)) body = `<pre>${esc(FV.theorems[thmByName.get(name)].tokens.map(t => typeof t === "string" ? t : t[0]).join("").slice(0, 600))}</pre>`;
+  else { const d = await getDef(name).catch(() => null); body = d ? `<pre>${esc(d.tokens.map(t => typeof t === "string" ? t : t[0]).join(""))}</pre>` : ""; }
+  if (tipFor !== name) return;
+  tip.innerHTML = `<div class="k">${esc(name)}</div>${body}`;
+  const rc = a.getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.left = Math.min(rc.left, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = (rc.bottom + 6 + tip.offsetHeight > innerHeight ? rc.top - tip.offsetHeight - 6 : rc.bottom + 6) + "px";
+});
+
+/* ---------- search ---------- */
+const q = $("#q"), results = $("#results");
+const index = [
+  ...FV.theorems.map(t => ({ name: t.name, kind: "result · " + t.group, url: href("t", t.name),
+    text: (t.name + " " + t.group + " " + (t.english ? Object.values(t.english.text).filter(x => typeof x === "string").join(" ") : "")).toLowerCase() })),
+  ...Object.entries(FV.definitions).filter(([n]) => !/\._|\.match_\d/.test(n)).map(([n, ix]) => ({ name: n, kind: ix[0] + " · in " + ix[2] + " statements", url: href("d", n), text: n.toLowerCase() })),
+];
+let sel = -1, hits = [];
+function search() {
+  const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) { results.hidden = true; q.setAttribute("aria-expanded", "false"); return; }
+  hits = index.filter(x => words.every(w => x.text.includes(w)))
+    .sort((a, b) => (a.kind.startsWith("result") ? 0 : 1) - (b.kind.startsWith("result") ? 0 : 1) || a.name.length - b.name.length).slice(0, 40);
+  sel = hits.length ? 0 : -1;
+  results.innerHTML = hits.map((h, i) => `<li><a href="${h.url}" role="option" aria-selected="${i === sel}">${esc(h.name)}<small>${esc(h.kind)}</small></a></li>`).join("")
+    || '<li><a role="option" aria-disabled="true">No match</a></li>';
+  results.hidden = false; q.setAttribute("aria-expanded", "true");
+}
+function pick(i) { sel = i; results.querySelectorAll("a").forEach((a, j) => a.setAttribute("aria-selected", j === sel)); results.querySelectorAll("a")[sel]?.scrollIntoView({ block: "nearest" }); }
+q.addEventListener("input", search);
+q.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); pick(Math.min(sel + 1, hits.length - 1)); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); pick(Math.max(sel - 1, 0)); }
+  else if (e.key === "Enter" && hits[sel]) { location.hash = hits[sel].url; q.value = ""; search(); q.blur(); }
+  else if (e.key === "Escape") { q.value = ""; search(); q.blur(); }
+});
+results.addEventListener("click", () => { q.value = ""; search(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+  else if (e.key === "Escape" && document.activeElement !== q && parse().trail.length) closeSheet();
+});
+
+/* ---------- theme: auto, light, dark ---------- */
+const themeBtn = $("#theme"), themes = ["auto", "light", "dark"];
+function setTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t;
+  themeBtn.textContent = t[0].toUpperCase() + t.slice(1);
+  try { localStorage.setItem("fv-theme", t); } catch (_) {}
+}
+themeBtn.onclick = () => setTheme(themes[(themes.indexOf(themeBtn.textContent.toLowerCase()) + 1) % 3]);
+try { setTheme(localStorage.getItem("fv-theme") || "auto"); } catch (_) { setTheme("auto"); }
+
+$("#pin").innerHTML = `<span>pico-fv <b class="mono">${sha.slice(0, 9)}</b> ${esc(FV.meta.date)}</span>
+  <span>Pico <b>${esc(FV.meta.pin.tag)}</b> <a class="mono" href="https://github.com/brevis-network/pico/commit/${FV.meta.pin.rev}">${FV.meta.pin.rev.slice(0, 7)}</a></span>
+  <span>Lean <b>${esc(FV.meta.lean)}</b></span>`;
+render();
+</script>
+</body>
+</html>

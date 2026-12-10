@@ -120,6 +120,18 @@ def constraint_counts():
     return out
 
 
+def notations():
+    """{word: [meaning, path:line]} for each `notation "word" => meaning` of this repository: the
+    source as written shows such words, which no .ilean entry links."""
+    out = {}
+    for path in sorted((ROOT / "PicoFV").rglob("*.lean")):
+        for i, line in enumerate(path.read_text().split("\n"), 1):
+            m = re.match(r'\s*(?:local\s+)?notation\s+"(\w+)"\s*=>\s*(.+?)\s*$', line)
+            if m:
+                out[m[1]] = [m[2], f"{path.relative_to(ROOT)}:{i}"]
+    return out
+
+
 def packages():
     """{root module name: (repository URL, rev, directory)} for linking dependency source."""
     toolchain = (ROOT / "lean-toolchain").read_text().strip().split(":")[1]
@@ -234,19 +246,25 @@ class Sources:
             if cut < 0:
                 stop(f"no `:=` closes the statement at {module}:{l0}")
             text = text[:cut].rstrip()
+        # start at column 0 so later lines keep their indentation relative to the first, then
+        # drop the indentation every line shares
+        rows = text.split("\n")
+        rows[0] = " " * c0 + rows[0]
+        cut = min((len(r) - len(r.lstrip(" ")) for r in rows if r.strip()), default=0)
         links, offset = [], 0
         uses = self.usages(module)
-        for i, line in enumerate(text.split("\n")):
-            ln, shift = l0 + i, (c0 if i == 0 else 0)
+        for i, line in enumerate(rows):
+            ln = l0 + i
             for (s, e), cands in sorted(uses.get(ln, {}).items()):
-                if s - shift < 0 or e - shift > len(line):
+                if s < max(cut, c0 if i == 0 else 0) or e > len(line):
                     continue
                 targets = {resolve(c) for c in cands}
                 if len(targets) != 1 or None in targets:
                     self.unlinked |= {(module, ln, s)}
                     continue
-                links.append([offset + s - shift, e - s, targets.pop()])
-            offset += len(line) + 1
+                links.append([offset + s - cut, e - s, targets.pop()])
+            offset += len(line[cut:]) + 1
+        text = "\n".join(r[cut:] for r in rows)
         return [l0, text, links]
 
 
@@ -321,11 +339,12 @@ def english(data, thm_groups):
     for name, x in entries.items():
         x["english"] = digest(json.dumps(x["entry"], sort_keys=True, ensure_ascii=False))
         s = stamps.get(name)
-        x["status"] = ("unreviewed" if s is None else
-                       "current" if s == {"lean": x["lean"], "english": x["english"]} else "stale")
+        x["status"] = ("unreviewed" if s is None else "stale" if s["lean"] != x["lean"] else
+                       "edited" if s["english"] != x["english"] else "current")
         if x["status"] == "stale":
-            problems.append(f"{name}: English stamped for an earlier "
-                            + ("statement" if s["lean"] != x["lean"] else "text") + "; re-read it and re-stamp")
+            problems.append(f"{name}: English stamped for an earlier statement; re-read it beside the Lean and re-stamp")
+        elif x["status"] == "edited":
+            problems.append(f"{name}: English edited since it was stamped; re-read it beside the Lean and re-stamp")
         elif x["status"] == "unreviewed":
             problems.append(f"{name}: English not yet stamped")
     for name in stamps:
@@ -496,7 +515,8 @@ def build(reuse, write):
         "meta": {"sha": meta_sha, "date": sh("git", "log", "-1", "--format=%cs").strip(),
                  "pin": pin(), "lean": toolchain, "sail": {"url": sail["url"], "rev": sail["rev"]},
                  "repo": "https://github.com/brevis-network/pico-fv",
-                 "instructions": soundness_facts.checked(), "constraints": counts},
+                 "instructions": soundness_facts.checked(), "constraints": counts,
+                 "notations": notations()},
         "names": names, "theorems": theorems, "definitions": defindex,
         "external": {n: external_entry(e) for n, e in sorted(ext.items())},
         "kinds": {k.removeprefix("kind:"): {"text": x["entry"], "heads": x["heads"], "status": x["status"]}

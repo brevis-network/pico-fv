@@ -1,0 +1,24 @@
+# English for theorems.d/equivalence-r-type.txt. Stamped with `build.py --stamp <name>`.
+
+["Equivalence.equivalence_ADD"]
+gloss = """For a CPU-chip row whose Program message is the decoding of `ADD rd, rs1, rs2`, running that \
+instruction in Sail from `state` gives the same result as applying the row's bus operations to `state`."""
+concl = """Sail's step on `ADD rd, rs1, rs2` from `state` (`execute_instruction`: set the next pc to \
+pc + 4, then Sail's `execute`) equals the result of applying the writes of the row's bus operations \
+(`CPU_bus_operations`) to `state`."""
+
+["Equivalence.equivalence_ADD".hyp]
+state = "The Sail machine state the instruction runs from."
+air = "A trace of the CPU chip over the KoalaBear field (`Fin 2130706433`)."
+row = "The row that executes the instruction."
+h_row = "The row is at most the trace's last row."
+h_all_wf = """On every row up to the last, every message at multiplicity 1 on the five buses keeps \
+its bus's promise."""
+h_all_constraints = "On every row up to the last, the CPU chip's extracted constraints hold."
+"rs2" = "The instruction's second source register."
+"rs1" = "The instruction's first source register."
+"rd" = "The instruction's destination register."
+addr = "The address the instruction is decoded at."
+props = "The side conditions the decoder returns with the message; nothing else is assumed of them."
+h_decode = """Decoding `ADD rd, rs1, rs2` at `addr` with multiplicity 1 (`Transpiler.transpile_op`) gives \
+this row's Program message, with side conditions `props`."""
