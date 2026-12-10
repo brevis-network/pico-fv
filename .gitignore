@@ -4,3 +4,5 @@
 .mcp.json
 Report
 CLAUDE.md
+site/dist/
+site/export.json
