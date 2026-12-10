@@ -6,3 +6,4 @@ Report
 CLAUDE.md
 site/dist/
 site/export.json
+site/export.state.json
