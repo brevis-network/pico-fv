@@ -132,6 +132,18 @@ def notations():
     return out
 
 
+def soundness_sections():
+    """{code: GitHub anchor} for the lettered sections of SOUNDNESS.md (`### A3. Hypotheses ...`), so
+    the page can link an assumption kind or an axiom class to the section that discusses it."""
+    out = {}
+    for line in (ROOT / "SOUNDNESS.md").read_text().split("\n"):
+        m = re.match(r"###\s+([A-Z]\d+)\.\s+(.+?)\s*$", line)
+        if m:
+            slug = re.sub(r"[^\w\- ]", "", f"{m[1]}. {m[2]}".lower()).replace(" ", "-")
+            out[m[1]] = slug
+    return out
+
+
 def packages():
     """{root module name: (repository URL, rev, directory)} for linking dependency source."""
     toolchain = (ROOT / "lean-toolchain").read_text().strip().split(":")[1]
@@ -516,7 +528,8 @@ def build(reuse, write):
                  "pin": pin(), "lean": toolchain, "sail": {"url": sail["url"], "rev": sail["rev"]},
                  "repo": "https://github.com/brevis-network/pico-fv",
                  "instructions": soundness_facts.checked(), "constraints": counts,
-                 "notations": notations()},
+                 "notations": notations(), "soundness": soundness_sections(),
+                 "axiomSets": {"kernel": sorted(soundness_facts.CORE), "compiler": sorted(soundness_facts.COMPILER)}},
         "names": names, "theorems": theorems, "definitions": defindex,
         "external": {n: external_entry(e) for n, e in sorted(ext.items())},
         "kinds": {k.removeprefix("kind:"): {"text": x["entry"], "heads": x["heads"], "status": x["status"]}
