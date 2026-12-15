@@ -1,0 +1,31 @@
+# English for theorems.d/add-chip.txt. Stamped with `build.py --stamp <name>`.
+
+["AddChip.Spec.spec"]
+gloss = """On a row of the ADD chip whose `is_add` column is 1, the row's ALU-message columns satisfy the \
+ALU bus's promise for opcode 0 (ADD)."""
+concl = """`ALUBus.Spec` for opcode 0 on the row's columns: the four result pieces \
+(`add_operation.value_0..3`) are below 2^16, and the 64-bit value `U64w.toBV` reads from them equals \
+the sum, modulo 2^64, of the two operands read from `operand_1_0..3` and `operand_2_0..3`."""
+
+["AddChip.Spec.spec".hyp]
+air = "A trace of the ADD chip over the KoalaBear field (`Fin 2130706433`)."
+row = "A row index. The statement does not bound it by the trace's last row."
+h_is_add = "The row's `is_add` column is 1."
+
+["AddChip.Spec.ext_asrt"]
+gloss = """Every message of an ADD-chip row at multiplicity 1 satisfies its bus's `externals`."""
+concl = """`bus_row_ext_asrt`: each message of the row on the Program, ALU, Byte, State and Memory buses \
+whose multiplicity is 1 satisfies its bus's `externals`."""
+
+["AddChip.Spec.ext_asrt".hyp]
+air = "A trace of the ADD chip over the KoalaBear field (`Fin 2130706433`)."
+row = "A row index. The statement does not bound it by the trace's last row."
+
+["AddChip.Spec.wf_asrt"]
+gloss = """Every message of an ADD-chip row at multiplicity −1 keeps its bus's promise."""
+concl = """`bus_row_wf_asrt`: each message of the row on the Program, ALU, Byte, State and Memory buses \
+whose multiplicity is −1 satisfies its bus's promise (`wf_properties`)."""
+
+["AddChip.Spec.wf_asrt".hyp]
+air = "A trace of the ADD chip over the KoalaBear field (`Fin 2130706433`)."
+row = "A row index. The statement does not bound it by the trace's last row."
