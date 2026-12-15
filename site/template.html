@@ -655,7 +655,7 @@ function reader(t) {
   <div class="how" id="how" hidden>
     <p>Each row is one assumption of the result. Every row but the result's own conditions is one of the hypotheses SOUNDNESS.md ${secA("A3")} lists. The groups say what stands behind each: the chip's constraints, which rests on the extraction of those constraints (${secA("A1")}), or nothing the chip checks. The conclusion comes last.</p>
     <p>The Lean in a row is exactly what Lean checked. Beside it is its English: the result's own, or a shared reading, which says what the constant the row is about means and is the same in every result that takes it. Each reading's mark gives its review state and, on hover, the entry in <code>site/spec</code> it comes from.</p>
-    <p>A bus message has multiplicity 1 or −1. At 1 the row may assume the bus's promise (<code>wf_properties</code>) and must establish its <code>externals</code>; at −1 it must establish the promise and may assume the externals (<a href="${repo}/blob/${sha}/PicoFV/Fundamentals/Interaction.lean">Interaction.lean ↗</a>).</p>
+    <p>Each bus message has a multiplicity. At exactly 1 the row may assume the bus's promise (<code>wf_properties</code>) and must establish its <code>externals</code>; at exactly −1 it must establish the promise and may assume the externals; at any other multiplicity, neither (<a href="${repo}/blob/${sha}/PicoFV/Fundamentals/Interaction.lean">Interaction.lean ↗</a>).</p>
     <p>${UKEY} A trail of definitions can be linked. Keys: <kbd>/</kbd> searches, <kbd>[</kbd> and <kbd>]</kbd> go to the previous and next result, <kbd>Esc</kbd> closes the definition.</p>
   </div>
   <div id="content" tabindex="-1">${blocks}${conclusion}</div>

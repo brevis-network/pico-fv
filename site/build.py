@@ -55,9 +55,9 @@ def tree_state():
 def export(reuse):
     if reuse:
         was = json.loads(STATE.read_text()) if STATE.exists() else None
-        if was == tree_state() and EXPORT.exists():
+        if was == tree_state() and not was["dirty"] and EXPORT.exists():
             return json.loads(EXPORT.read_text())
-        print("site/export.json was read from another tree; exporting again")
+        print("site/export.json was read from another tree, or tracked files outside site/ have changed; exporting again")
     r = subprocess.run(["lake", "build", "PicoFV64", "--no-build"], cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         stop("the compiled build is behind the source; run `lake build PicoFV64` first.\n"
@@ -252,7 +252,10 @@ class Sources:
         else:
             text = "\n".join([lines[l0 - 1][c0:]] + lines[l0:l1 - 1] + [lines[l1 - 1][:c1]])
         short = str(name).split(".")[-1]
-        if not re.search(r"(?<![\w.'])" + re.escape(short) + r"(?![\w'])", text):
+        # an anonymous instance (`instance : C x`) is named by Lean, so its name is not in its text
+        anon = short.startswith("inst") and re.match(
+            r"(?:@\[[^\]]*\]\s*|(?:private|protected|noncomputable|scoped)\s+)*instance\s*[:\[{(]", text)
+        if not anon and not re.search(r"(?<![\w.'])" + re.escape(short) + r"(?![\w'])", text):
             return None
         if statement_only:
             cut = statement_end(text)
@@ -327,11 +330,11 @@ def english(data, thm_groups):
             problems.append(f"kind:{key} matches no assumption of the checked results")
         lean = digest(*[h + "=" + defs.get(h, "external") for h in heads])
         entries[f"kind:{key}"] = {"lean": lean, "entry": k, "heads": heads}
-    # a chip's constraints that no kind takes would be shown as the result's own condition
+    # a chip's constraints or a bus assumption that no kind takes would be shown as the result's own condition
     kinded = {h for e in entries.values() for h in e["heads"]}
-    problems += [f"{h}: a chip's constraints that no kind in hypotheses.toml takes" for h in sorted(
+    problems += [f"{h}: a chip's constraints or bus assumption that no kind in hypotheses.toml takes" for h in sorted(
         {b["head"] for t in thms.values() for b in t["binders"] if b["prop"] and b["head"]
-         and re.search(r"allHold|Constraints", b["head"].rsplit(".", 1)[-1])} - kinded)]
+         and re.search(r"allHold|Constraints|_asm$", b["head"].rsplit(".", 1)[-1])} - kinded)]
 
     for path in sorted(SPEC.glob("*.toml")):
         if path.stem in ("hypotheses", "definitions", "map"):

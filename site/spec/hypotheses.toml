@@ -14,24 +14,27 @@ title = "The chip's constraints hold, restated"
 heads = ["DivRemChip.ConstraintsAndBuses.AbsConstraints", "CodeRangeGadget.AbsConstraints"]
 section = "A1"
 text = """`AbsConstraints`: each of the chip's constraints holds at the row, written out by hand in \
-readable form, without the bus messages. Checked lemmas tie it to the extracted constraints: \
-`allHold_iff_allHold_simplified` for the DivRem chip, `allHold_abs` for the code-range gadget."""
+readable form, without the bus messages. Lemmas tie it to the extracted constraints: for the \
+DivRem chip `allHold_iff_allHold_simplified`, a checked result, both ways; for the code-range \
+gadget `allHold_abs`, from the extracted constraints to this form."""
 
 [kind.bus-promise]
 title = "Promises of the messages at multiplicity 1"
-heads = ["RV64IM_Interactions.bus_row_wf_asm"]
+heads = ["RV64IM_Interactions.bus_row_wf_asm", "RV64IM_Interactions.bus_row_all_wf_asm",
+         "CpuChip.Interpretations.bus_row_reads_asm"]
 section = "A3"
 text = """`bus_row_wf_asm (bus_row air r)`: every message of row `r` on the Program, ALU, Byte, State \
 and Memory buses whose multiplicity is 1 satisfies its bus's promise (`wf_properties`). \
-Code-range messages are not covered."""
+Code-range messages are not covered; `bus_row_all_wf_asm` covers them too, and \
+`bus_row_reads_asm` covers only the Program and State messages."""
 
 [kind.bus-externals]
 title = "Externals of the messages at multiplicity −1"
-heads = ["RV64IM_Interactions.bus_row_ext_asm"]
+heads = ["RV64IM_Interactions.bus_row_ext_asm", "RV64IM_Interactions.bus_row_all_ext_asm"]
 section = "A3"
 text = """`bus_row_ext_asm (bus_row air r)`: every message of row `r` on the Program, ALU, Byte, State \
 and Memory buses whose multiplicity is −1 satisfies its bus's `externals`. \
-Code-range messages are not covered."""
+Code-range messages are not covered; `bus_row_all_ext_asm` covers them too."""
 
 [kind.control-flow]
 title = "The whole-trace assumption on the final pc"
