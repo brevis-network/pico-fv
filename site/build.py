@@ -251,11 +251,14 @@ class Sources:
             text = lines[l0 - 1][c0:c1]
         else:
             text = "\n".join([lines[l0 - 1][c0:]] + lines[l0:l1 - 1] + [lines[l1 - 1][:c1]])
-        short = str(name).split(".")[-1]
-        # an anonymous instance (`instance : C x`) is named by Lean, so its name is not in its text
-        anon = short.startswith("inst") and re.match(
+        parts = str(name).split(".")
+        # the name as declared may carry part of its namespace (`def ALUBus.Spec`); an anonymous
+        # instance (`instance : C x`) is named by Lean, so its name is not in its text
+        named = any(re.search(r"(?<![\w.'])" + re.escape(".".join(parts[i:])) + r"(?![\w'])", text)
+                    for i in range(len(parts)))
+        anon = parts[-1].startswith("inst") and re.match(
             r"(?:@\[[^\]]*\]\s*|(?:private|protected|noncomputable|scoped)\s+)*instance\s*[:\[{(]", text)
-        if not anon and not re.search(r"(?<![\w.'])" + re.escape(short) + r"(?![\w'])", text):
+        if not named and not anon:
             return None
         if statement_only:
             cut = statement_end(text)

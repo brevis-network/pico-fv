@@ -828,9 +828,9 @@ function nearest(name) {
 }
 
 /* ---------- render ---------- */
-let lastBase = null, lastTrail = "";
+let lastBase = null, lastTrail = "", renderGen = 0;
 async function render() {
-  const r = parse(), app = $("#app"), sheet = $("#sheet");
+  const r = parse(), app = $("#app"), sheet = $("#sheet"), gen = ++renderGen;
   let amb = null;
   if ((r.view === "t" && !thmByName.has(r.name)) || (r.view === "d" && !FV.definitions[r.name] && !FV.external[r.name] && !thmByName.has(r.name))) {
     const hits = resolve(r);
@@ -844,7 +844,7 @@ async function render() {
     else if (amb) app.innerHTML = notFound(r, amb);
     else if (r.view === "t" || (r.view === "k" && !FV.kinds[r.name])) app.innerHTML = notFound(r);
     else if (r.view === "k") app.innerHTML = kindView(r.name);
-    else if (r.view === "d") app.innerHTML = await definition(r.name, [], false);
+    else if (r.view === "d") { const html = await definition(r.name, [], false); if (gen !== renderGen) return; app.innerHTML = html; }
     else app.innerHTML = home();
     $("#side").innerHTML = sidebar(r);
     $("#side [aria-current]")?.scrollIntoView({ block: "nearest" });
@@ -864,8 +864,9 @@ async function render() {
       const name = r.trail[r.trail.length - 1];
       const crumbs = [`<li><a href="${href(r.view, r.name)}">${esc(r.view === "home" ? "Overview" : label(r))}</a></li>`].concat(r.trail.map((n, i) => i === r.trail.length - 1
         ? `<li aria-current="page">${esc(short(n))}</li>` : `<li><a href="${withTrail(r.trail.slice(0, i + 1))}">${esc(short(n))}</a></li>`)).join("");
-      sheet.innerHTML = `<nav class="crumbs" aria-label="Trail"><ol>${crumbs}</ol><button type="button" id="close">Close<kbd>Esc</kbd></button></nav>`
-        + await definition(name, r.trail, true);
+      const body = await definition(name, r.trail, true);
+      if (gen !== renderGen) return;
+      sheet.innerHTML = `<nav class="crumbs" aria-label="Trail"><ol>${crumbs}</ol><button type="button" id="close">Close<kbd>Esc</kbd></button></nav>` + body;
       sheet.hidden = false; document.body.classList.add("sheet-open"); cover();
       const lit = $("#app li.lit");
       if (lit) { const rc = lit.getBoundingClientRect(), top = $("header.bar").offsetHeight;
@@ -983,10 +984,10 @@ function score(x, qs) {
   }
   return s;
 }
+/* every query word marked in one pass over the plain label, so no word matches inside another's mark */
 function highlight(label, qs) {
-  let out = esc(label);
-  for (const w of [...qs].sort((a, b) => b.length - a.length)) out = out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), m => `<mark>${m}</mark>`);
-  return out.replace(/\./g, ".<wbr>");
+  const re = new RegExp("(" + [...qs].sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "ig");
+  return label.split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join("").replace(/\./g, ".<wbr>");
 }
 function search() {
   const qs = words(q.value);
