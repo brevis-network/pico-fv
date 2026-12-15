@@ -1,6 +1,6 @@
 # One entry per kind of assumption. A hypothesis takes the kind whose `heads` match the constant
-# it is about (under its own ∀s). Each text describes that constant applied to a row `r`; the
-# Lean beside it shows which rows. Stamped with `build.py --stamp kind:<key>`.
+# it is about (under its own ∀s). Each text describes that constant applied to a row `r` (or, for
+# the machine setup, to Sail's state); the Lean beside it shows which rows. Stamped with `build.py --stamp kind:<key>`.
 
 [kind.constraints]
 title = "The chip's constraints hold"
@@ -8,6 +8,14 @@ heads = ["*.Extraction.allHold"]
 section = "A1"
 text = """`allHold air r`: the chip's bus messages are the extracted ones (`constrain_interactions`), \
 and each of the chip's extracted constraints holds at row `r`."""
+
+[kind.constraints-restated]
+title = "The chip's constraints hold, restated"
+heads = ["DivRemChip.ConstraintsAndBuses.AbsConstraints", "CodeRangeGadget.AbsConstraints"]
+section = "A1"
+text = """`AbsConstraints`: each of the chip's constraints holds at the row, written out by hand in \
+readable form, without the bus messages. Checked lemmas tie it to the extracted constraints: \
+`allHold_iff_allHold_simplified` for the DivRem chip, `allHold_abs` for the code-range gadget."""
 
 [kind.bus-promise]
 title = "Promises of the messages at multiplicity 1"
@@ -32,6 +40,16 @@ section = "A3, The whole-trace assumption"
 text = """Public values 43 and 44 of the CPU chip, the two 16-bit pieces of the chunk's final pc: 43 is \
 a multiple of 4, both are below 2^16, and 43 + 65536 · 44 is below 0x7800_0000. The chip does not \
 check this; SOUNDNESS.md gives where Pico enforces it."""
+
+[kind.machine-setup]
+title = "The Sail machine's setup"
+heads = ["RV64IM.RISC_V_assumptions"]
+section = "A3"
+text = """`RISC_V_assumptions state …`: in `state`, Sail runs in machine mode with the MPRV bit of \
+`mstatus` clear; memory is one PMA region at base 0 of at least 2^48 bytes, readable, writable \
+and allowing misaligned accesses; there is no host-target interface; and the `misa` and \
+`mseccfg` registers exist. It is a condition on Sail's state, which no chip constrains; a result \
+takes it only where its proof reads it."""
 
 [kind.operation-reads]
 title = "The row's reads agree with the state"

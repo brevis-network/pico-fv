@@ -13,7 +13,9 @@ python3 site/build.py --check      # checks only; exits 1 on stale or unreviewed
 ```
 
 Open `site/dist/index.html` from disk. `--no-export` reuses `site/export.json` when it was read
-from the same commit, with no tracked change outside `site/` and the same `Export.lean`.
+from the same commit, with no tracked change outside `site/` and the same `Export.lean`. The page
+makes no network request: the Poppins subsets in `site/fonts/` (SIL Open Font License, `OFL.txt`)
+are inlined by the build.
 
 `build.py` runs `site/Export.lean` with `lake env lean`, which reads the compiled build. It stops,
 and writes nothing, when:

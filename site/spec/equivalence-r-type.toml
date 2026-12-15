@@ -14,7 +14,8 @@ row = "The row that executes the instruction."
 h_row = "The row is at most the trace's last row."
 h_all_wf = """On every row up to the last, every message at multiplicity 1 on the five buses keeps \
 its bus's promise."""
-h_all_constraints = "On every row up to the last, the CPU chip's extracted constraints hold."
+h_all_constraints = """On every row up to the last, the CPU chip's bus messages are the extracted ones and \
+its extracted constraints hold."""
 "rs2" = "The instruction's second source register."
 "rs1" = "The instruction's first source register."
 "rd" = "The instruction's destination register."

@@ -11,7 +11,7 @@ a statement that is not its line in signatures.txt, a definition set that is not
 a theorem list that is not theorems.d, a constraint count that is not its file's own count, or a
 link to something the data does not hold. It never writes English; site/spec/ is hand-written.
 """
-import fnmatch, hashlib, json, os, pathlib, re, subprocess, sys, tomllib
+import base64, fnmatch, hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 
 SITE = pathlib.Path(__file__).resolve().parent
 ROOT = SITE.parent
@@ -22,6 +22,7 @@ EXPORT = SITE / "export.json"
 STATE = SITE / "export.state.json"
 STAMPS = SPEC / "stamps.json"
 PAGE_LIMIT = 3 * 1024 * 1024
+FONTS = {"300": "poppins-light", "400": "poppins-regular", "500": "poppins-medium"}  # site/fonts/, OFL
 
 sys.dont_write_bytecode = True  # leave no cache in scripts/
 sys.path.insert(0, str(CHECK))
@@ -326,6 +327,11 @@ def english(data, thm_groups):
             problems.append(f"kind:{key} matches no assumption of the checked results")
         lean = digest(*[h + "=" + defs.get(h, "external") for h in heads])
         entries[f"kind:{key}"] = {"lean": lean, "entry": k, "heads": heads}
+    # a chip's constraints that no kind takes would be shown as the result's own condition
+    kinded = {h for e in entries.values() for h in e["heads"]}
+    problems += [f"{h}: a chip's constraints that no kind in hypotheses.toml takes" for h in sorted(
+        {b["head"] for t in thms.values() for b in t["binders"] if b["prop"] and b["head"]
+         and re.search(r"allHold|Constraints", b["head"].rsplit(".", 1)[-1])} - kinded)]
 
     for path in sorted(SPEC.glob("*.toml")):
         if path.stem in ("hypotheses", "definitions", "map"):
@@ -551,7 +557,12 @@ def build(reuse, write):
     # names grow while chunks are built; the core is written last
     core["names"] = names
     blob = json.dumps(core, ensure_ascii=False, separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
-    page = (SITE / "template.html").read_text().replace("/*FV-DATA*/null", blob)
+    # the fonts are inlined, so the page makes no request and still opens from disk
+    fonts = "".join(
+        f'@font-face{{font-family:Poppins;font-weight:{w};font-display:swap;src:url(data:font/woff2;base64,'
+        f'{base64.b64encode((SITE / "fonts" / (f + ".woff2")).read_bytes()).decode()}) format("woff2")}}'
+        for w, f in FONTS.items())
+    page = (SITE / "template.html").read_text().replace("/*FONTS*/", fonts).replace("/*FV-DATA*/null", blob)
     (DIST / "index.html").write_text(page)
     size = (DIST / "index.html").stat().st_size
     if size > PAGE_LIMIT:
