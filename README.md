@@ -6,6 +6,10 @@ CPU, ALU and memory chips (and their gadgets) and the Lean translation
 ([`sail-riscv-lean`](https://github.com/NethermindEth/sail-riscv-lean/tree/bb1e7d45c6a158a5598705eea12cebfee4349b03))
 of the official Sail RISC-V model.
 
+The [statement explorer](https://brevis-network.github.io/pico-fv/) shows each checked result as
+its Lean statement, with the definitions, assumptions and axioms behind it. CI publishes it from
+`main`; [`site/`](site/README.md) builds it.
+
 The development covers the **RV64IM** variant of Pico. Its 62 opcodes were
 equivalence-proven against Pico 2.x. Those proofs have been rewritten, one
 instruction class at a time, for Pico 3.x, and are stated against the CPU chip at
@@ -97,6 +101,7 @@ PicoFV/
 Extensions/              — reserved for syscalls and precompiles (empty)
 extractor/               — regenerates RV64IM/Extraction/ from Pico's source
 scripts/fv-check/        — theorem, layer, tactic and SOUNDNESS checks
+site/                    — the statement explorer
 ```
 
 Within `RV64IM/Spec/` (and `Constraints/`), each chip used by Pico
@@ -147,7 +152,8 @@ Build from the committed `lake-manifest.json`. `lakefile.toml` names two depende
 `lake update` can move their pins. CI (`.github/workflows/ci.yml`) runs on every pull request
 and every push to `dev` or `main`: its `extractor` job regenerates every generated file in
 `PicoFV/RV64IM/Extraction/` from the pinned Pico and fails if one differs from the committed
-file, and its `build` job rebuilds the proofs and runs `scripts/fv-check/check.sh`.
+file, and its `build` job rebuilds the proofs and runs `scripts/fv-check/check.sh` and
+`site/build.py`.
 
 ## Checking the theorems
 
@@ -220,8 +226,9 @@ not; a 2.x definition that a 3.x one replaces under the same name is drift.
 More checks run in CI: `check_layers.sh` (no chip imports another chip),
 `check_tactics.sh` (uses of `native_decide` / `bv_decide` / `decide +native` only go down),
 `soundness_facts.py --check` (the generated facts in `SOUNDNESS.md`, in this README and in the
-parked lists' README are current), and
-`extractor --check` (the extraction files match the pinned Pico).
+parked lists' README are current),
+`extractor --check` (the extraction files match the pinned Pico), and `site/build.py` (the
+statement explorer builds, and prints each statement exactly as `signatures.txt` has it).
 
 ## Soundness audit
 

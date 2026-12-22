@@ -1,5 +1,5 @@
-# Build the proofs and check the theorems; check that the extraction files match the pinned
-# Pico; and run the checks that need no build.
+# Build the proofs, check the theorems and build the statement explorer; check that the
+# extraction files match the pinned Pico; and run the checks that need no build.
 
 name: ci
 
