@@ -132,6 +132,7 @@ scripts/fv-check/check_layers.sh
 scripts/fv-check/check_tactics.sh
 python3 scripts/fv-check/soundness_facts.py --check
 (cd extractor && cargo run --release -- --check ../PicoFV/RV64IM/Extraction)
+python3 site/build.py
 ```
 
 If a check's facts change (for example a file leaves `pending.txt`), regenerate the blocks with
