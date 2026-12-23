@@ -51,9 +51,17 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
   - `UType.lean`: `AUIPC` and `LUI`
   <!-- end generated -->
 
-  The CPU chip at v3.2.0 has 58 columns, 65 constraints and 17 messages; its `Airs/`,
-  `Constraints/` and interpretations files and every instruction-theorem file are stated against
-  them. Commit `353238a` is the last at which all 62 were checked against the 2.x CPU extraction
+  The CPU chip at the v3.2.0 pin has 58 columns, 65 constraints and 17 messages.
+  This draft uses the candidate Pico tree identified in `Extraction/CpuChip.lean` for the CPU
+  proofs. It adds two constraints on the public next-pc inverse, bringing the total to 67
+  without changing the columns or messages. On the last real row of a chunk,
+  `CpuChip.Interpretations.public_next_pc_eq_zero_iff_is_halt` proves that the three public
+  next-pc limbs are all zero exactly when the halt flag is set.
+  `CpuChip.Interpretations.next_pc_sum_inv_eq_zero_iff_is_halt` proves the same
+  equivalence for the zero value of the public inverse witness. Both lemmas assume
+  the row satisfies the extracted constraints and has `is_last = 1`.
+
+  Commit `353238a` is the last at which all 62 were checked against the 2.x CPU extraction
   and the bus contract as it stood then (which already covered the branch-comparison opcodes).
   The 2.x interpretations file is unchanged from the tag `pico-v3-before-cpu` (`35259d8`) to that
   commit.
@@ -174,14 +182,15 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
 
 ## Pinned inputs
 
-The proofs are about this Pico revision:
+The extractor and the reviewed definition fingerprints use the Pico release below.
+This draft replaces only the CPU extraction, as described under [What is proved](#what-is-proved).
 
 <!-- generated: pin -->
 Pico v3.2.0, commit [`fcfa50462`](https://github.com/brevis-network/pico/commit/fcfa504624657d0c417c43f1233d5d891f293ff9).
 <!-- end generated -->
 
-What this document says about the constraints of the CPU chip, the ten ALU chips and their
-gadgets was first read at v3.1.1; their extraction files at v3.1.1 (this repository's commit
+The baseline constraints of the CPU chip, the ten ALU chips and their gadgets
+were first read at v3.1.1. Their extraction files at v3.1.1 (this repository's commit
 `3560737`) and at v3.2.0 differ only in their first line, which names the Pico commit. Pico's
 per-chip constraint digests (`vm/tests/riscv_constraint_dump.txt`) cannot show this, since v3.1.6
 changed every chip's digest when it rewrote how chunks are joined; the extraction files do.
@@ -199,6 +208,10 @@ A chip's constraints also cannot show which chips receive its messages. At
 v3.2.0 the CPU chip's memory dispatch has a second receiver, `MemoryUnalignedChip`, which serves
 misaligned loads and stores, so the memory promise does not say an address is aligned (see
 A4), and the Program table serves a second message, the code range (see A6).
+
+The generated statement below describes the release baseline. It is derived from
+`extractor/pending.txt`, which lists older extractions. The candidate CPU extraction
+is newer than the pin and is outside that list.
 
 <!-- generated: pending -->
 Every extraction file is generated from the pinned Pico commit.
@@ -311,9 +324,11 @@ these; the `CodeRangeGadget.Spec` theorems do. For a row with no code-range mess
 five-list check (`bus_row_all_wf_asm_iff` and its siblings), so the equivalence theorems, which
 use the five-list checks, leave out no message their rows send.
 
-The instruction theorems checked at the moment (listed under "What is proved") are recorded
-against the CPU constraints at v3.2.0 and the 3.x contracts (`RV64IM_Interactions` in
-`RVSail/Buses.lean`). The column forms of `ADDIW`, `SLLIW`, `SRLIW`, `SRAIW`, `XORI`, `ORI`,
+The recorded fingerprints for the instruction theorems use the v3.2.0 CPU constraints.
+This draft builds those theorems against the candidate CPU constraints with the same
+3.x contracts (`RV64IM_Interactions` in `RVSail/Buses.lean`).
+
+The column forms of `ADDIW`, `SLLIW`, `SRLIW`, `SRAIW`, `XORI`, `ORI`,
 `ANDI`, `SLTI`, `SLTIU`, `SLLI`, `SRLI` and `SRAI` do not assume `imm_b = 0`, which the
 decoder fixes for their opcodes, and `SUBW` and `SUB` no longer assume `imm_c = 0`, which it fixes
 for opcodes 41 and 1. `ADDI`'s column form assumes `imm_b = 0`: its opcode 0 with `imm_c = 1` is

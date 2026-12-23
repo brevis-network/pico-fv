@@ -22,9 +22,11 @@ The chip checks few of these facts itself, so they come from different places:
 - **The pc** is not range-checked by the chip. Its two 16-bit pieces, its alignment, the
   `0x7800_0000` bound and the meaning of `pc_carry` all come from the Program table, through
   `ProgramBusEntry.operand_properties` and `inversion_pc_facts` (`pc_facts` below).
-- **The next pc** is not checked either. On an internal row it is the next row's pc, which the
-  Program table bounds; on the chunk's last real row it is public values 43 and 44, which only
-  the whole-trace assumption bounds. That assumption,
+- **The next pc** has three public limbs at the chunk boundary. On the last real row
+  all three are zero exactly at HALT (`public_next_pc_eq_zero_iff_is_halt`).
+  On an internal row the next pc is the next row's pc, which the Program table bounds.
+  On the last real row only the whole-trace assumption bounds the low two public limbs
+  (public values 43 and 44). That assumption,
   `Equivalence.pico_CpuChip_control_flow_assumptions`, is defined at the top of this file so
   that `next_pc_facts` and the lemmas built on it can take it whole; the instruction theorems
   name it in their statements.
@@ -89,11 +91,11 @@ namespace CpuChip.Interpretations
 
   /-- Constraint `k` of a row whose constraints all hold. `constraint_at h 37 (by norm_num)`
       has type `constraint_37 air row` up to unfolding the list, so a proof reads one
-      constraint without searching all 65. -/
+      constraint without searching all 67. -/
   lemma constraint_at
     [Field ExtF]
     {air : Valid_CpuChip FKB ExtF} {row : ℕ}
-    (h : CpuChip.Extraction.allHold air row) (k : ℕ) (hk : k < 65)
+    (h : CpuChip.Extraction.allHold air row) (k : ℕ) (hk : k < 67)
   :
     (row_constraint_list air row)[k]'(by simpa [row_constraint_list] using hk)
   := by
@@ -537,12 +539,12 @@ namespace CpuChip.Interpretations
 
   /-- The next pc's two pieces are 16-bit and make an address below `0x7800_0000`.
       The chip does not check this: on an internal row the next pc is the next row's pc, which
-      the Program table bounds (constraints 46 and 47); on the chunk's last real row it is
-      public values 43 and 44 (constraints 41 and 42, through `is_last` from 50 and 51), which
+      the Program table bounds (constraints 48 and 49); on the chunk's last real row it is
+      public values 43 and 44 (constraints 41 and 42, through `is_last` from 52 and 53), which
       only the whole-trace assumption bounds.
 
       The alignment comes from the same two places — a Program-table address is 4-aligned, and
-      the assumption says the chunk's final pc is — and constraints 46 and 47 hold whatever the
+      the assumption says the chunk's final pc is — and constraints 48 and 49 hold whatever the
       row does, so the proof needs no split over instruction classes. -/
   lemma next_pc_facts
     [Field ExtF]
@@ -571,12 +573,12 @@ namespace CpuChip.Interpretations
       simp [constraint_and_interaction_simplification, h_last, sub_eq_zero] at h_c41 h_c42
       exact ⟨ h_c41.symm, h_c42.symm ⟩
     by_cases h_transition : Circuit.isTransitionRow air row = 0
-    · -- Last physical row: constraint 51 makes it the last real row.
-      have h_c51 : constraint_51 air row := constraint_at h_cs 51 (by norm_num)
+    · -- Last physical row: constraint 53 makes it the last real row.
+      have h_c53 : constraint_53 air row := constraint_at h_cs 53 (by norm_num)
       simp [Circuit.isTransitionRow] at h_transition
       simp [constraint_and_interaction_simplification, Circuit.isLastRow, ← h_transition,
-            h_is_real, sub_eq_zero] at h_c51
-      obtain ⟨ h0, h1 ⟩ := h_final h_c51
+            h_is_real, sub_eq_zero] at h_c53
+      obtain ⟨ h0, h1 ⟩ := h_final h_c53
       rw [h0, h1]; exact ⟨ h_pv_lo, h_pv_hi, h_pv_bound, h_pv_al ⟩
     · have h_trans : Circuit.isTransitionRow air row = 1 := by
         simp [Circuit.isTransitionRow] at h_transition ⊢; grind
@@ -584,31 +586,31 @@ namespace CpuChip.Interpretations
         simp [Circuit.isTransitionRow, Circuit.last_row] at h_transition; omega
       have h_mod : (row + 1) % (air.last_row + 1) = row + 1 := Nat.mod_eq_of_lt (by omega)
       by_cases h_real_next : air.cols.is_real row 1 = 0
-      · -- The last real row: constraint 50 makes `is_last` the drop in `is_real`.
-        have h_c50 : constraint_50 air row := constraint_at h_cs 50 (by norm_num)
+      · -- The last real row: constraint 52 makes `is_last` the drop in `is_real`.
+        have h_c52 : constraint_52 air row := constraint_at h_cs 52 (by norm_num)
         simp [constraint_and_interaction_simplification, h_trans, h_is_real, h_real_next,
-              sub_eq_zero] at h_c50
-        obtain ⟨ h0, h1 ⟩ := h_final (by simpa using h_c50)
+              sub_eq_zero] at h_c52
+        obtain ⟨ h0, h1 ⟩ := h_final (by simpa using h_c52)
         rw [h0, h1]; exact ⟨ h_pv_lo, h_pv_hi, h_pv_bound, h_pv_al ⟩
       · -- An internal row: the next row is real, and its pc is this row's next pc.
         have h_real_next' : air.cols.is_real row 1 = 1 := by
-          have h_c44 : constraint_44 air (row + 1) :=
-            constraint_at (h_constraints (row + 1) h_row_next) 44 (by norm_num)
+          have h_c46 : constraint_46 air (row + 1) :=
+            constraint_at (h_constraints (row + 1) h_row_next) 46 (by norm_num)
           have h_eq : air.cols.is_real row 1 = air.cols.is_real (row + 1) 0 := by
             rw [is_real_rotation]; simp [h_mod]
           rw [h_eq] at h_real_next ⊢
-          simp [constraint_and_interaction_simplification, sub_eq_zero] at h_c44
+          simp [constraint_and_interaction_simplification, sub_eq_zero] at h_c46
           grind
-        have h_c46 : constraint_46 air row := constraint_at h_cs 46 (by norm_num)
-        have h_c47 : constraint_47 air row := constraint_at h_cs 47 (by norm_num)
+        have h_c48 : constraint_48 air row := constraint_at h_cs 48 (by norm_num)
+        have h_c49 : constraint_49 air row := constraint_at h_cs 49 (by norm_num)
         simp [constraint_and_interaction_simplification, h_trans, h_real_next',
-              sub_eq_zero] at h_c46 h_c47
-        -- `h_c46 : pc_0 row 1 = next_pc_0 row 0`, and the same for piece 1.
+              sub_eq_zero] at h_c48 h_c49
+        -- `h_c48 : pc_0 row 1 = next_pc_0 row 0`, and the same for piece 1.
         have h_pc_next := pc_facts air (row + 1) (by rw [← h_mod, ← is_real_rotation]; exact h_real_next')
           (h_wf (row + 1) h_row_next)
-        rw [pc_0_rotation, h_mod] at h_c46
-        rw [pc_1_rotation, h_mod] at h_c47
-        rw [← h_c46, ← h_c47]
+        rw [pc_0_rotation, h_mod] at h_c48
+        rw [pc_1_rotation, h_mod] at h_c49
+        rw [← h_c48, ← h_c49]
         exact ⟨ h_pc_next.1, by omega, h_pc_next.2.2.2.1, h_pc_next.2.2.1 ⟩
 
   /-- A real row's next pc is 4-aligned: the alignment part of `next_pc_facts`, as the low
@@ -693,8 +695,8 @@ namespace CpuChip.Interpretations
     exact h_c12
 
   /-- A padding row sends none of the three messages that ask anything of the sender:
-      constraints 55 and 57 to 62 zero the memory and branch selectors, and with them and
-      constraints 54, 63 and 64 constraint 17 zeroes `is_alu_not_x0`. -/
+      constraints 57 and 59 to 64 zero the memory and branch selectors, and with them and
+      constraints 56, 65 and 66 constraint 17 zeroes `is_alu_not_x0`. -/
   lemma padding_row_silent
     [Field ExtF]
     {air : Valid_CpuChip FKB ExtF} {row : ℕ}
@@ -708,21 +710,21 @@ namespace CpuChip.Interpretations
       air.cols.opcode_selector.is_bltu row 0 + air.cols.opcode_selector.is_bgeu row 0 = 0
   := by
     have h_c17 : constraint_17 air row := constraint_at h_constraints 17 (by norm_num)
-    have h_c54 : constraint_54 air row := constraint_at h_constraints 54 (by norm_num)
-    have h_c55 : constraint_55 air row := constraint_at h_constraints 55 (by norm_num)
+    have h_c56 : constraint_56 air row := constraint_at h_constraints 56 (by norm_num)
     have h_c57 : constraint_57 air row := constraint_at h_constraints 57 (by norm_num)
-    have h_c58 : constraint_58 air row := constraint_at h_constraints 58 (by norm_num)
     have h_c59 : constraint_59 air row := constraint_at h_constraints 59 (by norm_num)
     have h_c60 : constraint_60 air row := constraint_at h_constraints 60 (by norm_num)
     have h_c61 : constraint_61 air row := constraint_at h_constraints 61 (by norm_num)
     have h_c62 : constraint_62 air row := constraint_at h_constraints 62 (by norm_num)
     have h_c63 : constraint_63 air row := constraint_at h_constraints 63 (by norm_num)
     have h_c64 : constraint_64 air row := constraint_at h_constraints 64 (by norm_num)
-    simp [constraint_and_interaction_simplification, h_pad] at h_c54 h_c55 h_c57 h_c58 h_c59
-    simp [constraint_and_interaction_simplification, h_pad] at h_c60 h_c61 h_c62 h_c63 h_c64
-    simp [constraint_and_interaction_simplification, h_pad, h_c54, h_c55, h_c57, h_c58, h_c59,
-      h_c60, h_c61, h_c62, h_c63, h_c64] at h_c17
-    exact ⟨ h_c55, h_c17, by simp [h_c57, h_c58, h_c59, h_c60, h_c61, h_c62] ⟩
+    have h_c65 : constraint_65 air row := constraint_at h_constraints 65 (by norm_num)
+    have h_c66 : constraint_66 air row := constraint_at h_constraints 66 (by norm_num)
+    simp [constraint_and_interaction_simplification, h_pad] at h_c56 h_c57 h_c59 h_c60 h_c61
+    simp [constraint_and_interaction_simplification, h_pad] at h_c62 h_c63 h_c64 h_c65 h_c66
+    simp [constraint_and_interaction_simplification, h_pad, h_c56, h_c57, h_c59, h_c60, h_c61,
+      h_c62, h_c63, h_c64, h_c65, h_c66] at h_c17
+    exact ⟨ h_c57, h_c17, by simp [h_c59, h_c60, h_c61, h_c62, h_c63, h_c64] ⟩
 
   /-- A row that sends a message with multiplicity `m = 1`, where `m` is zero on a padding row,
       is real. -/
@@ -989,6 +991,52 @@ namespace CpuChip.Interpretations
     simp [← BitVec.toNat_inj, U64w.toNat]
     repeat rw [Nat.mod_eq_of_lt (by omega)]
     grind
+
+  /-- On the last real row of a CPU chunk, the public next pc is zero exactly at HALT. -/
+  lemma public_next_pc_eq_zero_iff_is_halt
+    [Field ExtF]
+    {air : Valid_CpuChip FKB ExtF} {row : ℕ}
+    (h_constraints : CpuChip.Extraction.allHold air row)
+    (h_last : air.cols.is_last row 0 = 1)
+  :
+    (air.public_values 43 = 0 ∧ air.public_values 44 = 0 ∧ air.public_values 45 = 0) ↔
+      air.cols.is_halt row 0 = 1
+  := by
+    have h_c41 : constraint_41 air row := constraint_at h_constraints 41 (by norm_num)
+    have h_c42 : constraint_42 air row := constraint_at h_constraints 42 (by norm_num)
+    have h_c43 : constraint_43 air row := constraint_at h_constraints 43 (by norm_num)
+    simp [constraint_and_interaction_simplification, h_last, sub_eq_zero] at h_c41 h_c42 h_c43
+    rw [h_c41, h_c42]
+    constructor
+    · rintro ⟨h_lo, h_hi, _⟩
+      have h_c44 : constraint_44 air row := constraint_at h_constraints 44 (by norm_num)
+      simp only [constraint_44, h_last, h_lo, h_hi, one_mul, zero_add, zero_mul, zero_sub,
+        neg_eq_zero, sub_eq_zero] at h_c44
+      exact h_c44.symm
+    · intro h_halt
+      have h_c34 : constraint_34 air row := constraint_at h_constraints 34 (by norm_num)
+      have h_c35 : constraint_35 air row := constraint_at h_constraints 35 (by norm_num)
+      simp [constraint_and_interaction_simplification, h_halt] at h_c34 h_c35
+      exact ⟨h_c34, h_c35, h_c43⟩
+
+  /-- On the last real row, the public inverse of the next-pc limb sum is zero exactly at HALT. -/
+  lemma next_pc_sum_inv_eq_zero_iff_is_halt
+    [Field ExtF]
+    {air : Valid_CpuChip FKB ExtF} {row : ℕ}
+    (h_constraints : CpuChip.Extraction.allHold air row)
+    (h_last : air.cols.is_last row 0 = 1)
+  :
+    air.public_values 63 = 0 ↔ air.cols.is_halt row 0 = 1
+  := by
+    constructor
+    · intro h_inv
+      have h_c44 : constraint_44 air row := constraint_at h_constraints 44 (by norm_num)
+      simp only [constraint_44, h_last, h_inv, one_mul, mul_zero, zero_sub, neg_eq_zero,
+        sub_eq_zero] at h_c44
+      exact h_c44.symm
+    · intro h_halt
+      have h_c45 : constraint_45 air row := constraint_at h_constraints 45 (by norm_num)
+      simpa only [constraint_45, h_halt, one_mul] using h_c45
 
   /-- Off an ecall row the halt flag is zero (constraint 31). -/
   lemma is_halt_eq_zero_of_no_ecall
