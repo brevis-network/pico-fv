@@ -11,7 +11,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # MulGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `MulGadget`'s Pico Rust source is `vm/src/chips/gadgets/mul.rs`. The gadget computes
 `a = b * c` as 16 u8-limbs of the unsigned 128-bit product via

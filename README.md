@@ -12,14 +12,14 @@ its Lean statement, with the definitions, assumptions and axioms behind it. CI p
 
 The development covers the **RV64IM** variant of Pico. Its 62 opcodes were
 equivalence-proven against Pico 2.x. Those proofs have been rewritten, one
-instruction class at a time, for Pico 3.x, and are stated against the CPU chip at
-Pico v3.2.0, the version `extractor/` pins.
+instruction class at a time, for Pico 3.x, and are stated against the CPU chip of
+the Pico commit `extractor/` pins.
 
 <!-- generated: restored -->
-The repository proves all 62 of them against the v3.2.0 chip: `ADD`, `ADDI`,
-`ADDIW`, `ADDW`, `AND`, `ANDI`, `AUIPC`, `BEQ`, `BGE`, `BGEU`, `BLT`, `BLTU`,
-`BNE`, `DIV`, `DIVU`, `DIVUW`, `DIVW`, `JAL`, `JALR`, `LB`, `LBU`, `LD`, `LH`,
-`LHU`, `LUI`, `LW`, `LWU`, `MUL`, `MULH`, `MULHSU`, `MULHU`, `MULW`, `OR`,
+The repository proves all 62 of them against the `a2efaad8a` chip: `ADD`,
+`ADDI`, `ADDIW`, `ADDW`, `AND`, `ANDI`, `AUIPC`, `BEQ`, `BGE`, `BGEU`, `BLT`,
+`BLTU`, `BNE`, `DIV`, `DIVU`, `DIVUW`, `DIVW`, `JAL`, `JALR`, `LB`, `LBU`, `LD`,
+`LH`, `LHU`, `LUI`, `LW`, `LWU`, `MUL`, `MULH`, `MULHSU`, `MULHU`, `MULW`, `OR`,
 `ORI`, `REM`, `REMU`, `REMUW`, `REMW`, `SB`, `SD`, `SH`, `SLL`, `SLLI`, `SLLIW`,
 `SLLW`, `SLT`, `SLTI`, `SLTIU`, `SLTU`, `SRA`, `SRAI`, `SRAIW`, `SRAW`, `SRL`,
 `SRLI`, `SRLIW`, `SRLW`, `SUB`, `SUBW`, `SW`, `XOR` and `XORI` (see
@@ -41,25 +41,24 @@ The 62 opcodes:
 `ECALL` is intentionally out of scope. So are the following, by decision of 2026-11-23:
 composing the chips into the execution of a whole chunk (that every bus balances across the
 chips, so that each chip's assumptions are met by the others' proven promises), the precompile
-chips (including the two Blake2b chips v3.2.0 adds), the recursion layers, and completeness. The
-theorems go in one direction only: under their hypotheses, rows that satisfy the constraints
+chips (including the two Blake2b chips v3.2.0 adds), `MemoryCopyChip`, the recursion layers, and
+completeness. The theorems go in one direction only: under their hypotheses, rows that satisfy the constraints
 behave as the Sail specification says; they do not say that every correct execution has such
 rows. [SOUNDNESS.md](SOUNDNESS.md) lists what is not covered (A4, A5).
 
 The extraction tool in `extractor/` is pinned to this Pico revision:
 
 <!-- generated: pin -->
-Pico v3.2.0, commit [`fcfa50462`](https://github.com/brevis-network/pico/commit/fcfa504624657d0c417c43f1233d5d891f293ff9).
+Pico commit [`a2efaad8a`](https://github.com/brevis-network/pico/commit/a2efaad8aea158d739d25b7a6f4911cc479d48b4), which no release tag names.
 <!-- end generated -->
 
 Each proof is about the Pico revision named in the first line of the `PicoFV/RV64IM/Extraction/`
 file it uses; every file is extracted from the pinned commit (`extractor/pending.txt`, the list of
-files that predate it, is empty). The CPU's memory dispatch has two receivers at v3.2.0, the
+files that predate it, is empty). The CPU's memory dispatch has two receivers, the
 read/write chip and a chip for misaligned loads and stores; both are proven (see
 [SOUNDNESS.md](SOUNDNESS.md), A4). Pico's other memory chips, `MemoryLocalChip` and
 `MemoryInitializeFinalizeChip`, are not covered (A5). [SOUNDNESS.md](SOUNDNESS.md#pinned-inputs)
-says at which Pico version each hand-written claim was checked; if the pin above names a version
-later than v3.2.0, they have not been checked there yet.
+says at which Pico version each hand-written claim was checked.
 [SOUNDNESS.md](SOUNDNESS.md) says what the proofs establish and what they trust.
 
 For each opcode, the equivalence theorem states: under the chip's row
@@ -138,7 +137,7 @@ The proofs are built from these pinned inputs:
 
 | Input | Pin | Read from |
 |---|---|---|
-| Pico | v3.2.0, commit `fcfa504624657d0c417c43f1233d5d891f293ff9` | `extractor/Cargo.toml`, `extractor/Cargo.lock` |
+| Pico | commit `a2efaad8aea158d739d25b7a6f4911cc479d48b4` of `dev`, after v3.2.0 | `extractor/Cargo.toml`, `extractor/Cargo.lock` |
 | Lean toolchain | `leanprover/lean4:v4.28.0-rc1` | `lean-toolchain` |
 | RISC-V specification (Lean) | `sail-riscv-lean` `bb1e7d45c6a158a5598705eea12cebfee4349b03`, on `lean-sail` `535c13d3026c404e283c2e1b7f46c85237382223` | `lake-manifest.json` |
 | `riscv/sail-riscv` commit it was generated from | not recorded; its content points to `5f5f02d3`, unconfirmed | [SOUNDNESS.md](SOUNDNESS.md#pinned-inputs) |

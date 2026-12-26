@@ -22,7 +22,7 @@ Lean formalisation of `CpuCols` and its sub-structures from
 const _: () = assert!(NUM_CPU_COLS == 58);
 ```
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 - **No committed `chunk`, one `clk` column.** Every message that names
   the chunk carries the `execution_chunk` public value, and `clk` is one

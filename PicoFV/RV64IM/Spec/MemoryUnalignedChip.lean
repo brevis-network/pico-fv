@@ -12,7 +12,7 @@ What the chip proves about each row (`MemoryUnalignedChip::eval`,
 `vm/src/chips/chips/riscv_memory/unaligned/constraints.rs`; constraints and messages in
 `Constraints/MemoryUnalignedChip.lean`).
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 - `spec_LB` … `spec_SD`, one per opcode: on a row whose flag for that instruction is 1, the
   memory dispatch the row receives from the CPU chip meets the Memory promise

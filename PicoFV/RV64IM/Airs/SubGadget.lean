@@ -16,7 +16,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `SubGadget` from
 `vm/src/chips/gadgets/sub.rs`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct SubGadget<T> {

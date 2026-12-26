@@ -19,7 +19,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `MemoryUnalignedCols` from
 `vm/src/chips/chips/riscv_memory/unaligned/columns.rs:21-68`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 This chip receives the same memory dispatch as `MemoryReadWriteChip` and proves the loads and
 stores whose address is not a multiple of their width; it is correct for an aligned access too,
@@ -81,7 +81,7 @@ On a row that does not cross, every message about `second` or `second_bytes` has
 `cross` and is off, and no constraint sets those columns to zero: constraints 32 to 35, 48, 50,
 52 and 54 relate them to other columns whatever `cross` is. Pico's trace generator leaves them
 zero: the trace starts all zero (`riscv_memory/unaligned/traces.rs:56`), and only a row that
-crosses fills `second` and `second_bytes` (`riscv_memory/unaligned/traces.rs:200-211`). The
+crosses fills `second` and `second_bytes` (`riscv_memory/unaligned/traces.rs:213-224`). The
 constraints do not enforce it.
 
 `MemoryInstructionCols` is in `Airs/SubAirs.lean`: both memory chips have one, and a chip's

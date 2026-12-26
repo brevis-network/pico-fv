@@ -5,7 +5,7 @@ import PicoFV.RV64IM.Equivalence.Common
 set_option maxHeartbeats 480_000
 
 /-!
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 -/
 
 namespace Equivalence

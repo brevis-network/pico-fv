@@ -10,7 +10,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # SubwChip — human-readable constraints and bus interactions
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 The `ConstraintsAndBuses` namespace below restates each constraint and the
 list of bus interactions emitted by `SubwChip::eval`

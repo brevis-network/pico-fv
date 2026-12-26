@@ -8,7 +8,7 @@ set_option maxHeartbeats 1_000_000_000
 
 /-! # Bus contracts
 
-    Citations read at Pico v3.2.0.
+    Citations read at Pico a2efaad8a.
 
     The `CpuChip` sends 17 messages per row (`riscv_cpu/constraints.rs`, extracted
     in `Extraction/CpuChip.lean`). This file states what the CPU chip may assume about the
@@ -1229,8 +1229,9 @@ namespace RV64IM_Interactions
         `riscv_program/columns.rs:46-52`).
 
         Multiplicities summed onto one row. Trace generation puts the record's whole count of
-        code-range lookups, one per store and one per precompile event
-        (`code_range.rs:71-73`), on Program row 0 (`riscv_program/columns.rs:48-51`,
+        code-range lookups, one per store, per precompile event and per
+        memory-copy call
+        (`code_range.rs:71-75`), on Program row 0 (`riscv_program/columns.rs:48-51`,
         `riscv_program/traces.rs:178-180`). With `N` such lookups in a chunk, the table answers
         once at multiplicity `-N`. `wf_assert_cond` holds only at `-1`
         (`Fundamentals/Interaction.lean`), so for `N ≠ 1` a Program-chip `wf_asrt` would ask

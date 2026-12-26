@@ -18,7 +18,7 @@ must be justified by its source and checked before it is merged.
 
 ## Branches
 
-Each branch is proved against the Pico release `extractor/` pins, and follows the Pico branch of
+Each branch is proved against the Pico `extractor/` pins, and follows the Pico branch of
 the same name:
 
 - `dev`, the default branch, holds the reviewed results for Pico's `dev`. Pull requests target
@@ -32,9 +32,9 @@ does, `dev` keeps the pin it has. Pico's `FV` workflow is meant to run
 `scripts/ci/drift.py --pico <checkout> --strict` on its pull requests into `dev` and `main` and on
 pushes to them, against the pico-fv branch of the same name; it does not block a merge. When it
 fails after a Pico change merges into Pico's `dev`, a pull request into `dev` moves the pin and
-repairs the proofs. The tools read only a release tag as the pin (`tag = "…"` in
-`extractor/Cargo.toml`); pinning a Pico `dev` commit first needs `scripts/ci/drift.py`,
-`scripts/fv-check/soundness_facts.py` and the extractor's pin test to read `rev = "…"` too.
+repairs the proofs. The pin is a release tag (`tag = "…"` in `extractor/Cargo.toml`)
+when one contains the change, and otherwise the full Pico `dev` commit (`rev = "…"`); it goes back to
+a tag once a release contains it.
 
 ## Layout and ownership
 

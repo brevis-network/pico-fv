@@ -13,11 +13,24 @@ COMPILER = {'Lean.ofReduceBool', 'Lean.trustCompiler'}
 OPCODES = 62  # RV64IM opcodes with an instruction theorem (every one but `ECALL`)
 
 
-def pin():
+def pico_pin():
+    """(tag, commit) the extractor pins; the tag is None when it pins a commit no release contains."""
     main = (ROOT / 'extractor/src/main.rs').read_text()
     rev = re.search(r'PICO_REV: &str = "([0-9a-f]{40})"', main)[1]
-    tag = re.search(r'PICO_TAG: &str = "([^"]+)"', main)[1]
-    return f'Pico {tag}, commit [`{rev[:9]}`](https://github.com/brevis-network/pico/commit/{rev}).'
+    tag = re.search(r'PICO_REF: &str = (?:"([^"]+)"|PICO_REV);', main)[1]
+    return tag, rev
+
+
+def pin_name():
+    """The pin as prose names it: `v3.2.0`, or a commit's first nine digits."""
+    tag, rev = pico_pin()
+    return tag or f'`{rev[:9]}`'
+
+
+def pin():
+    tag, rev = pico_pin()
+    link = f'commit [`{rev[:9]}`](https://github.com/brevis-network/pico/commit/{rev})'
+    return f'Pico {tag}, {link}.' if tag else f'Pico {link}, which no release tag names.'
 
 
 def pending():
@@ -131,7 +144,7 @@ def restored_summary():
     done, rest = checked(), parked()
     names = sorted(n for v in done.values() for n in v)
     if not rest:
-        return fill(f'The repository proves all {all_checked(done)} of them against the v3.2.0 chip: '
+        return fill(f'The repository proves all {all_checked(done)} of them against the {pin_name()} chip: '
                     f'{opcodes(names)} (see [SOUNDNESS.md](SOUNDNESS.md)).')
     text = (f'For now the repository proves {len(names)} of them against the v3.2.0 chip: {opcodes(names)}. '
             f'The other {count(rest)} are out of the build and `check.sh` does not check them (see '

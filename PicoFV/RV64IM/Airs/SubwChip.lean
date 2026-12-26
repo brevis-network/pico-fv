@@ -17,7 +17,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `SubwCols` / `SubwValueCols` from
 `vm/src/chips/chips/alu/subw/columns.rs`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct SubwCols<F> {

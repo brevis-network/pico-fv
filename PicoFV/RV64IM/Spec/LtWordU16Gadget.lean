@@ -13,7 +13,7 @@ wrapping air — among the chips modelled here it is used inside `LtSignedGadget
 `DivRemChip`. This file therefore provides only the parametric
 `gadget_spec` and `flags_sum_spec`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 Proof strategy: case-split on the sum of `u16_flags`.
 

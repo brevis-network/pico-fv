@@ -9,13 +9,13 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # CpuChip — abstract constraints & buses (RV64)
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `CpuChip`'s Pico Rust source is `vm/src/chips/chips/riscv_cpu/`, with `constraints.rs`
 calling out to `register/`, `branch/`, `jump/`, `ecall/`,
 `public_values/` and `chunk_clk/`.
 
-The `ConstraintsAndBuses` namespace below restates each of the 65
+The `ConstraintsAndBuses` namespace below restates each of the 67
 extracted constraints over the named columns of `Valid_CpuChip`, with a
 `_equiv` lemma proving it equal to the raw form in
 `Extraction/CpuChip.lean`, and restates the 17 bus messages the chip
@@ -25,8 +25,8 @@ The chip takes three facts from elsewhere: the pc's range from the
 Program table, the next pc from the next row, the chunk's final pc from
 the public values. The constraints here are therefore mostly
 definitional — the operand values, the class selectors, the row chain —
-with real arithmetic only in the branch target, the jump return address
-and JALR's four-limb addition.
+with arithmetic in the branch target, the jump return address, JALR's
+four-limb addition and the next-pc inverse check.
 -/
 
 namespace CpuChip.ConstraintsAndBuses
@@ -162,7 +162,7 @@ namespace CpuChip.ConstraintsAndBuses
       -- `is_real` is boolean (12)
       -- `register/constraints.rs:80-90`. The op_a register access is gated by `is_real`, and
       -- `eval_memory_access_lite` asserts its gate boolean (`machine/builder/riscv_memory.rs:137`).
-      -- Stated twice by the chip: constraint 44 is the same assertion from `riscv_cpu/constraints.rs:340`.
+      -- Stated twice by the chip: constraint 46 is the same assertion from `riscv_cpu/constraints.rs:340`.
       -- ======================================================================
 
       @[constraint_and_interaction_simplification]
@@ -466,7 +466,7 @@ namespace CpuChip.ConstraintsAndBuses
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
       -- ======================================================================
-      -- Public values (38-43)
+      -- Public pc limbs (38-43)
       -- `riscv_cpu/public_values/constraints.rs:30-50`. Row 0's pc is the chunk's start pc and the last real
       -- row's next pc is the chunk's final pc, each in two limbs with the third pinned to zero.
       -- ======================================================================
@@ -526,7 +526,35 @@ namespace CpuChip.ConstraintsAndBuses
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
       -- ======================================================================
-      -- The row chain (44-51)
+      -- The next pc and HALT (44-45)
+      -- `riscv_cpu/public_values/constraints.rs:52-59`. Public value 63 is the inverse of the last real
+      -- row's next-pc limb sum, or zero at HALT, so a chunk that ends without HALT has a nonzero next pc.
+      -- ======================================================================
+
+      /-- On the last real row, the next-pc limb sum times public value 63 equals
+          one minus the halt flag. -/
+      @[constraint_and_interaction_simplification]
+      def constraint_44 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
+        air.cols.is_last row 0 * ((air.cols.next_pc_0 row 0 + air.cols.next_pc_1 row 0) *
+          air.public_values 63 - (1 - air.cols.is_halt row 0)) = 0
+
+      @[simp]
+      lemma constraint_44_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
+      : CpuChip.Extraction.constraint_44 air row ↔ constraint_44 air row
+      := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
+
+      /-- HALT sets the public next-pc inverse to zero. -/
+      @[constraint_and_interaction_simplification]
+      def constraint_45 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
+        air.cols.is_halt row 0 * air.public_values 63 = 0
+
+      @[simp]
+      lemma constraint_45_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
+      : CpuChip.Extraction.constraint_45 air row ↔ constraint_45 air row
+      := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
+
+      -- ======================================================================
+      -- The row chain (46-53)
       -- `riscv_cpu/constraints.rs:340-341, 410-450`. Row 0 is real; the successor's pc and clk follow
       -- this row's `next_pc` and `clk + 4 + num_extra_clk`; `is_real` never comes back on, so the
       -- real rows are a physical prefix; and `is_last` is the drop in `is_real` on a transition
@@ -534,26 +562,8 @@ namespace CpuChip.ConstraintsAndBuses
       -- ======================================================================
 
       @[constraint_and_interaction_simplification]
-      def constraint_44 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((air.cols.is_real row 0) * ((air.cols.is_real row 0) - 1)) = 0
-
-      @[simp]
-      lemma constraint_44_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
-      : CpuChip.Extraction.constraint_44 air row ↔ constraint_44 air row
-      := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
-
-      @[constraint_and_interaction_simplification]
-      def constraint_45 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((Circuit.isFirstRow air row) * ((air.cols.is_real row 0) - 1)) = 0
-
-      @[simp]
-      lemma constraint_45_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
-      : CpuChip.Extraction.constraint_45 air row ↔ constraint_45 air row
-      := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
-
-      @[constraint_and_interaction_simplification]
       def constraint_46 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((Circuit.isTransitionRow air row) * ((air.cols.is_real row 1) * ((air.cols.pc_0 row 1) - (air.cols.next_pc_0 row 0)))) = 0
+        ((air.cols.is_real row 0) * ((air.cols.is_real row 0) - 1)) = 0
 
       @[simp]
       lemma constraint_46_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -562,7 +572,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_47 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((Circuit.isTransitionRow air row) * ((air.cols.is_real row 1) * ((air.cols.pc_1 row 1) - (air.cols.next_pc_1 row 0)))) = 0
+        ((Circuit.isFirstRow air row) * ((air.cols.is_real row 0) - 1)) = 0
 
       @[simp]
       lemma constraint_47_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -571,7 +581,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_48 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((Circuit.isTransitionRow air row) * ((air.cols.is_real row 1) * ((air.cols.clk row 1) - (((air.cols.clk row 0) + 4) + (air.cols.num_extra_clk row 0))))) = 0
+        ((Circuit.isTransitionRow air row) * ((air.cols.is_real row 1) * ((air.cols.pc_0 row 1) - (air.cols.next_pc_0 row 0)))) = 0
 
       @[simp]
       lemma constraint_48_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -580,7 +590,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_49 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((Circuit.isTransitionRow air row) * ((1 - (air.cols.is_real row 0)) * (air.cols.is_real row 1))) = 0
+        ((Circuit.isTransitionRow air row) * ((air.cols.is_real row 1) * ((air.cols.pc_1 row 1) - (air.cols.next_pc_1 row 0)))) = 0
 
       @[simp]
       lemma constraint_49_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -589,7 +599,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_50 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((Circuit.isTransitionRow air row) * ((air.cols.is_last row 0) - ((air.cols.is_real row 0) - (air.cols.is_real row 1)))) = 0
+        ((Circuit.isTransitionRow air row) * ((air.cols.is_real row 1) * ((air.cols.clk row 1) - (((air.cols.clk row 0) + 4) + (air.cols.num_extra_clk row 0))))) = 0
 
       @[simp]
       lemma constraint_50_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -598,22 +608,16 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_51 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((Circuit.isLastRow air row) * ((air.cols.is_last row 0) - (air.cols.is_real row 0))) = 0
+        ((Circuit.isTransitionRow air row) * ((1 - (air.cols.is_real row 0)) * (air.cols.is_real row 1))) = 0
 
       @[simp]
       lemma constraint_51_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
       : CpuChip.Extraction.constraint_51 air row ↔ constraint_51 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      -- ======================================================================
-      -- Padding rows (52-64)
-      -- `riscv_cpu/constraints.rs:209-228`. Off a real row every selector that would send a message is
-      -- zero, and the two immediate flags are one, so no register read is dispatched either.
-      -- ======================================================================
-
       @[constraint_and_interaction_simplification]
       def constraint_52 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * ((air.cols.opcode_selector.imm_b row 0) - 1)) = 0
+        ((Circuit.isTransitionRow air row) * ((air.cols.is_last row 0) - ((air.cols.is_real row 0) - (air.cols.is_real row 1)))) = 0
 
       @[simp]
       lemma constraint_52_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -622,16 +626,22 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_53 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * ((air.cols.opcode_selector.imm_c row 0) - 1)) = 0
+        ((Circuit.isLastRow air row) * ((air.cols.is_last row 0) - (air.cols.is_real row 0))) = 0
 
       @[simp]
       lemma constraint_53_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
       : CpuChip.Extraction.constraint_53 air row ↔ constraint_53 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
+      -- ======================================================================
+      -- Padding rows (54-66)
+      -- `riscv_cpu/constraints.rs:209-228`. Off a real row every selector that would send a message is
+      -- zero, and the two immediate flags are one, so no register read is dispatched either.
+      -- ======================================================================
+
       @[constraint_and_interaction_simplification]
       def constraint_54 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_ecall row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * ((air.cols.opcode_selector.imm_b row 0) - 1)) = 0
 
       @[simp]
       lemma constraint_54_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -640,7 +650,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_55 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_memory row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * ((air.cols.opcode_selector.imm_c row 0) - 1)) = 0
 
       @[simp]
       lemma constraint_55_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -649,7 +659,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_56 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_store row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_ecall row 0)) = 0
 
       @[simp]
       lemma constraint_56_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -658,7 +668,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_57 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_beq row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_memory row 0)) = 0
 
       @[simp]
       lemma constraint_57_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -667,7 +677,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_58 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bne row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_store row 0)) = 0
 
       @[simp]
       lemma constraint_58_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -676,7 +686,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_59 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_blt row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_beq row 0)) = 0
 
       @[simp]
       lemma constraint_59_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -685,7 +695,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_60 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bge row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bne row 0)) = 0
 
       @[simp]
       lemma constraint_60_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -694,7 +704,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_61 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bltu row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_blt row 0)) = 0
 
       @[simp]
       lemma constraint_61_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -703,7 +713,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_62 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bgeu row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bge row 0)) = 0
 
       @[simp]
       lemma constraint_62_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -712,7 +722,7 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_63 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_jalr row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bltu row 0)) = 0
 
       @[simp]
       lemma constraint_63_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
@@ -721,11 +731,29 @@ namespace CpuChip.ConstraintsAndBuses
 
       @[constraint_and_interaction_simplification]
       def constraint_64 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
-        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_jal row 0)) = 0
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_bgeu row 0)) = 0
 
       @[simp]
       lemma constraint_64_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
       : CpuChip.Extraction.constraint_64 air row ↔ constraint_64 air row
+      := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
+
+      @[constraint_and_interaction_simplification]
+      def constraint_65 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_jalr row 0)) = 0
+
+      @[simp]
+      lemma constraint_65_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
+      : CpuChip.Extraction.constraint_65 air row ↔ constraint_65 air row
+      := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
+
+      @[constraint_and_interaction_simplification]
+      def constraint_66 (air : Valid_CpuChip F ExtF) (row : ℕ) : Prop :=
+        ((1 - (air.cols.is_real row 0)) * (air.cols.opcode_selector.is_jal row 0)) = 0
+
+      @[simp]
+      lemma constraint_66_equiv (air : Valid_CpuChip F ExtF) (row : ℕ)
+      : CpuChip.Extraction.constraint_66 air row ↔ constraint_66 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
       @[simp]
@@ -795,7 +823,9 @@ namespace CpuChip.ConstraintsAndBuses
           constraint_61 air row,
           constraint_62 air row,
           constraint_63 air row,
-          constraint_64 air row
+          constraint_64 air row,
+          constraint_65 air row,
+          constraint_66 air row
         ]
 
     end row_constraints

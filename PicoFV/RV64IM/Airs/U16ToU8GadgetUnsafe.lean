@@ -16,7 +16,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `U16ToU8Gadget::eval_u16_to_u8_unsafe` from
 `vm/src/chips/gadgets/u16_to_u8.rs`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct U16ToU8Gadget<T> {

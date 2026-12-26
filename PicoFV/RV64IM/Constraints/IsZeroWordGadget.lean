@@ -10,7 +10,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # IsZeroWordGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `IsZeroWordGadget`'s Pico Rust source is
 `vm/src/chips/gadgets/is_zero_word.rs`. Tests whether a 4-limb

@@ -9,7 +9,7 @@ import PicoFV.RV64IM.RVSail.Opcodes.sd
 set_option maxHeartbeats 900_000
 
 /-!
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 -/
 
 namespace Equivalence

@@ -17,7 +17,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `IsZeroWordGadget` from
 `vm/src/chips/gadgets/is_zero_word.rs`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct IsZeroWordGadget<T> {

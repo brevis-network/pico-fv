@@ -19,7 +19,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `BitWiseU16Gadget` from
 `vm/src/chips/gadgets/bitwise_u16.rs`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct BitWiseU16Gadget<T> {

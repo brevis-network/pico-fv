@@ -10,7 +10,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # MemoryReadWriteChip — constraints and bus messages
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `MemoryReadWriteChip::eval` (`vm/src/chips/chips/riscv_memory/read_write/constraints.rs`) emits
 45 constraints and 13 bus messages,
@@ -495,7 +495,7 @@ namespace MemoryReadWriteChip.ConstraintsAndBuses
       : MemoryReadWriteChip.Extraction.constraint_40 air row ↔ constraint_40 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      /-- The `code_range` gadget: `below ∈ {0, 1}` (`gadgets/code_range.rs:135`). -/
+      /-- The `code_range` gadget: `below ∈ {0, 1}` (`gadgets/code_range.rs:137`). -/
       @[constraint_and_interaction_simplification]
       def constraint_41 (air : Valid_MemoryReadWriteChip F ExtF) (row : ℕ) : Prop :=
         let v := air.cols.values
@@ -506,7 +506,7 @@ namespace MemoryReadWriteChip.ConstraintsAndBuses
       : MemoryReadWriteChip.Extraction.constraint_41 air row ↔ constraint_41 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      /-- The `code_range` gadget: `borrow ∈ {0, 1, 2}` (`gadgets/code_range.rs:137-139`). -/
+      /-- The `code_range` gadget: `borrow ∈ {0, 1, 2}` (`gadgets/code_range.rs:139-141`). -/
       @[constraint_and_interaction_simplification]
       def constraint_42 (air : Valid_MemoryReadWriteChip F ExtF) (row : ℕ) : Prop :=
         let v := air.cols.values
@@ -517,7 +517,7 @@ namespace MemoryReadWriteChip.ConstraintsAndBuses
       : MemoryReadWriteChip.Extraction.constraint_42 air row ↔ constraint_42 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      /-- The `code_range` gadget, on a store row: the distance's low piece (`gadgets/code_range.rs:154-156`). -/
+      /-- The `code_range` gadget, on a store row: the distance's low piece (`gadgets/code_range.rs:156-158`). -/
       @[constraint_and_interaction_simplification]
       def constraint_43 (air : Valid_MemoryReadWriteChip F ExtF) (row : ℕ) : Prop :=
         let v := air.cols.values
@@ -528,7 +528,7 @@ namespace MemoryReadWriteChip.ConstraintsAndBuses
       : MemoryReadWriteChip.Extraction.constraint_43 air row ↔ constraint_43 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      /-- The `code_range` gadget, on a store row: the distance's high piece (`gadgets/code_range.rs:157-159`). -/
+      /-- The `code_range` gadget, on a store row: the distance's high piece (`gadgets/code_range.rs:159-161`). -/
       @[constraint_and_interaction_simplification]
       def constraint_44 (air : Valid_MemoryReadWriteChip F ExtF) (row : ℕ) : Prop :=
         let v := air.cols.values
@@ -589,11 +589,11 @@ namespace MemoryReadWriteChip.ConstraintsAndBuses
           ((v.instruction.is_sb row 0), [5, 7, 0, 0, (v.register_low_byte row 0), (((0 + (v.instruction.op_a_value_0 row 0)) - (v.register_low_byte row 0)) * 2122383361)]),
         -- 9: `U8Range` of the byte split of `selected_limb` (`riscv_memory/read_write/constraints.rs:532-542`)
           ((((v.instruction.is_sb row 0) + (v.instruction.is_lb row 0)) + (v.instruction.is_lbu row 0)), [5, 7, 0, 0, (v.mem_limb_low_byte row 0), (((0 + (v.selected_limb row 0)) - (v.mem_limb_low_byte row 0)) * 2122383361)]),
-        -- 10: the `code_range` gadget's lookup of the code range (`gadgets/code_range.rs:126-134`)
+        -- 10: the `code_range` gadget's lookup of the code range (`gadgets/code_range.rs:128-136`)
           (((((v.instruction.is_sb row 0) + (v.instruction.is_sh row 0)) + (v.instruction.is_sw row 0)) + (v.instruction.is_sd row 0)), [2, (v.code_range.code_start_0 row 0), (v.code_range.code_start_1 row 0), (v.code_range.code_end_0 row 0), (v.code_range.code_end_1 row 0)]),
-        -- 11: the gadget's `U16Range` of `distance_0` (`gadgets/code_range.rs:160-169`)
+        -- 11: the gadget's `U16Range` of `distance_0` (`gadgets/code_range.rs:162-171`)
           (((((v.instruction.is_sb row 0) + (v.instruction.is_sh row 0)) + (v.instruction.is_sw row 0)) + (v.instruction.is_sd row 0)), [5, 8, (v.code_range.distance_0 row 0), 0, 0, 0]),
-        -- 12: the gadget's `U16Range` of `distance_1` (`gadgets/code_range.rs:160-169`)
+        -- 12: the gadget's `U16Range` of `distance_1` (`gadgets/code_range.rs:162-171`)
           (((((v.instruction.is_sb row 0) + (v.instruction.is_sh row 0)) + (v.instruction.is_sw row 0)) + (v.instruction.is_sd row 0)), [5, 8, (v.code_range.distance_1 row 0), 0, 0, 0]) ]
 
       @[constraint_and_interaction_simplification]

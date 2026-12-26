@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # LtWordU16Gadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `LtWordU16Gadget`'s Pico Rust source is
 `vm/src/chips/gadgets/lt_word_u16.rs`. The gadget performs an

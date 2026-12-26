@@ -11,7 +11,7 @@ The data flow of a row of `MemoryReadWriteChip` (`MemoryReadWriteChip::eval`,
 `vm/src/chips/chips/riscv_memory/read_write/constraints.rs`; messages in
 `Constraints/MemoryReadWriteChip.lean`).
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 A real row sends the memory argument the read of the double word at the aligned address
 (`looking`, multiplicity 1) and receives its write back (`looked`, multiplicity -1)

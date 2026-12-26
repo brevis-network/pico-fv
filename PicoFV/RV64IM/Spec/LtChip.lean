@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # LtChip — semantic specification
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 The `LtChip.Spec` namespace below states the chip's four ALU outputs
 and demonstrates re-use of `LtSignedGadget`'s spec:

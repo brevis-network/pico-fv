@@ -1,4 +1,4 @@
---Extracted from pico commit "fcfa504624657d0c417c43f1233d5d891f293ff9" by extractor/. Do not edit.
+--Extracted from pico commit "a2efaad8aea158d739d25b7a6f4911cc479d48b4" by extractor/. Do not edit.
 import Mathlib.Data.List.Defs
 
 import LeanZKCircuit_Plonky3.Plonky3.Circuit
@@ -10,7 +10,7 @@ open Plonky3
 set_option linter.all false
 
 namespace CpuChip.Extraction
---Num constraints: 65
+--Num constraints: 67
 --Constraints---
 @[extracted_constraint_definition] def constraint_0 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
   ((Circuit.main c (column := 15) (row := row) (rotation := 0)) * ((Circuit.main c (column := 38) (row := row) (rotation := 0)) - (Circuit.main c (column := 8) (row := row) (rotation := 0)))) = 0
@@ -101,46 +101,50 @@ namespace CpuChip.Extraction
 @[extracted_constraint_definition] def constraint_43 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
   ((Circuit.main c (column := 54) (row := row) (rotation := 0)) * (Circuit.public_values c (index := 45))) = 0
 @[extracted_constraint_definition] def constraint_44 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.main c (column := 53) (row := row) (rotation := 0)) * ((Circuit.main c (column := 53) (row := row) (rotation := 0)) - 1)) = 0
+  ((Circuit.main c (column := 54) (row := row) (rotation := 0)) * ((((Circuit.main c (column := 4) (row := row) (rotation := 0)) + (Circuit.main c (column := 5) (row := row) (rotation := 0))) * (Circuit.public_values c (index := 63))) - (1 - (Circuit.main c (column := 52) (row := row) (rotation := 0))))) = 0
 @[extracted_constraint_definition] def constraint_45 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.isFirstRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 0)) - 1)) = 0
+  ((Circuit.main c (column := 52) (row := row) (rotation := 0)) * (Circuit.public_values c (index := 63))) = 0
 @[extracted_constraint_definition] def constraint_46 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 1)) * ((Circuit.main c (column := 2) (row := row) (rotation := 1)) - (Circuit.main c (column := 4) (row := row) (rotation := 0))))) = 0
+  ((Circuit.main c (column := 53) (row := row) (rotation := 0)) * ((Circuit.main c (column := 53) (row := row) (rotation := 0)) - 1)) = 0
 @[extracted_constraint_definition] def constraint_47 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 1)) * ((Circuit.main c (column := 3) (row := row) (rotation := 1)) - (Circuit.main c (column := 5) (row := row) (rotation := 0))))) = 0
+  ((Circuit.isFirstRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 0)) - 1)) = 0
 @[extracted_constraint_definition] def constraint_48 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 1)) * ((Circuit.main c (column := 0) (row := row) (rotation := 1)) - (((Circuit.main c (column := 0) (row := row) (rotation := 0)) + 4) + (Circuit.main c (column := 1) (row := row) (rotation := 0)))))) = 0
+  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 1)) * ((Circuit.main c (column := 2) (row := row) (rotation := 1)) - (Circuit.main c (column := 4) (row := row) (rotation := 0))))) = 0
 @[extracted_constraint_definition] def constraint_49 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.isTransitionRow c row) * ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 53) (row := row) (rotation := 1)))) = 0
+  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 1)) * ((Circuit.main c (column := 3) (row := row) (rotation := 1)) - (Circuit.main c (column := 5) (row := row) (rotation := 0))))) = 0
 @[extracted_constraint_definition] def constraint_50 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 54) (row := row) (rotation := 0)) - ((Circuit.main c (column := 53) (row := row) (rotation := 0)) - (Circuit.main c (column := 53) (row := row) (rotation := 1))))) = 0
+  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 53) (row := row) (rotation := 1)) * ((Circuit.main c (column := 0) (row := row) (rotation := 1)) - (((Circuit.main c (column := 0) (row := row) (rotation := 0)) + 4) + (Circuit.main c (column := 1) (row := row) (rotation := 0)))))) = 0
 @[extracted_constraint_definition] def constraint_51 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((Circuit.isLastRow c row) * ((Circuit.main c (column := 54) (row := row) (rotation := 0)) - (Circuit.main c (column := 53) (row := row) (rotation := 0)))) = 0
+  ((Circuit.isTransitionRow c row) * ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 53) (row := row) (rotation := 1)))) = 0
 @[extracted_constraint_definition] def constraint_52 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * ((Circuit.main c (column := 15) (row := row) (rotation := 0)) - 1)) = 0
+  ((Circuit.isTransitionRow c row) * ((Circuit.main c (column := 54) (row := row) (rotation := 0)) - ((Circuit.main c (column := 53) (row := row) (rotation := 0)) - (Circuit.main c (column := 53) (row := row) (rotation := 1))))) = 0
 @[extracted_constraint_definition] def constraint_53 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * ((Circuit.main c (column := 16) (row := row) (rotation := 0)) - 1)) = 0
+  ((Circuit.isLastRow c row) * ((Circuit.main c (column := 54) (row := row) (rotation := 0)) - (Circuit.main c (column := 53) (row := row) (rotation := 0)))) = 0
 @[extracted_constraint_definition] def constraint_54 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 17) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * ((Circuit.main c (column := 15) (row := row) (rotation := 0)) - 1)) = 0
 @[extracted_constraint_definition] def constraint_55 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 18) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * ((Circuit.main c (column := 16) (row := row) (rotation := 0)) - 1)) = 0
 @[extracted_constraint_definition] def constraint_56 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 19) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 17) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_57 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 20) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 18) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_58 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 21) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 19) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_59 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 22) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 20) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_60 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 23) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 21) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_61 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 24) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 22) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_62 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 25) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 23) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_63 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
-  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 26) (row := row) (rotation := 0))) = 0
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 24) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition] def constraint_64 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 25) (row := row) (rotation := 0))) = 0
+@[extracted_constraint_definition] def constraint_65 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
+  ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 26) (row := row) (rotation := 0))) = 0
+@[extracted_constraint_definition] def constraint_66 {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ) :=
   ((1 - (Circuit.main c (column := 53) (row := row) (rotation := 0))) * (Circuit.main c (column := 27) (row := row) (rotation := 0))) = 0
 @[extracted_constraint_definition]
 def constrain_interactions {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) :=
@@ -247,7 +251,9 @@ def constraint_list {C : Type → Type → Type} {F ExtF : Type} [Field F] [Fiel
     constraint_61 c row,
     constraint_62 c row,
     constraint_63 c row,
-    constraint_64 c row
+    constraint_64 c row,
+    constraint_65 c row,
+    constraint_66 c row
   ]
 @[constraint_and_interaction_simplification]
 def allHold {C : Type → Type → Type} {F ExtF : Type} [Field F] [Field ExtF] [Circuit F ExtF C] (c : C F ExtF) (row: ℕ)

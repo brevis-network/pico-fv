@@ -24,7 +24,7 @@ attribute [-simp]
 /-!
 # DivRemChip — semantic specification (RV64)
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 Eight per-opcode specs deriving `ALUBus.Spec OPCODE a b c` from the
 chip's `AbsConstraints` + bus hypotheses + the active-selector
