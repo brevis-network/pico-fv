@@ -13,6 +13,8 @@ CodeRangeGadget.Spec.ext_asrt Classical.choice,Lean.ofReduceBool,Lean.trustCompi
 CodeRangeGadget.Spec.gadget_spec Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
 CodeRangeGadget.Spec.spec Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
 CodeRangeGadget.Spec.wf_asrt Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
+CpuChip.Interpretations.next_pc_sum_inv_eq_zero_iff_is_halt Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
+CpuChip.Interpretations.public_next_pc_eq_zero_iff_is_halt Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
 CpuChip.Spec.ext_asrt Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
 CpuChip.Spec.multiplicity_eq_zero_or_one Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
 DivRemChip.ConstraintsAndBuses.allHold_iff_allHold_simplified Classical.choice,Lean.ofReduceBool,Lean.trustCompiler,Quot.sound,propext
