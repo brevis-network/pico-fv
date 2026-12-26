@@ -10,7 +10,7 @@ specification, and the way Pico's chips are composed. Each of those links is lis
 
 The blocks marked *generated* are written by `scripts/fv-check/soundness_facts.py` from the
 repository; CI fails when one is out of date. The rest of the text is reviewed by hand.
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ## What is proved
 
@@ -51,17 +51,9 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
   - `UType.lean`: `AUIPC` and `LUI`
   <!-- end generated -->
 
-  The CPU chip at the v3.2.0 pin has 58 columns, 65 constraints and 17 messages.
-  This draft uses the candidate Pico tree identified in `Extraction/CpuChip.lean` for the CPU
-  proofs. It adds two constraints on the public next-pc inverse, bringing the total to 67
-  without changing the columns or messages. On the last real row of a chunk,
-  `CpuChip.Interpretations.public_next_pc_eq_zero_iff_is_halt` proves that the three public
-  next-pc limbs are all zero exactly when the halt flag is set.
-  `CpuChip.Interpretations.next_pc_sum_inv_eq_zero_iff_is_halt` proves the same
-  equivalence for the zero value of the public inverse witness. Both lemmas assume
-  the row satisfies the extracted constraints and has `is_last = 1`.
-
-  Commit `353238a` is the last at which all 62 were checked against the 2.x CPU extraction
+  The CPU chip has 58 columns, 67 constraints and 17 messages; its `Airs/`,
+  `Constraints/` and interpretations files and every instruction-theorem file are stated against
+  them. Commit `353238a` is the last at which all 62 were checked against the 2.x CPU extraction
   and the bus contract as it stood then (which already covered the branch-comparison opcodes).
   The 2.x interpretations file is unchanged from the tag `pico-v3-before-cpu` (`35259d8`) to that
   commit.
@@ -182,17 +174,18 @@ of `LUI` and `AUIPC`, hypotheses no checked theorem takes.
 
 ## Pinned inputs
 
-The extractor and the reviewed definition fingerprints use the Pico release below.
-This draft replaces only the CPU extraction, as described under [What is proved](#what-is-proved).
+The proofs are about this Pico revision:
 
 <!-- generated: pin -->
-Pico v3.2.0, commit [`fcfa50462`](https://github.com/brevis-network/pico/commit/fcfa504624657d0c417c43f1233d5d891f293ff9).
+Pico commit [`a2efaad8a`](https://github.com/brevis-network/pico/commit/a2efaad8aea158d739d25b7a6f4911cc479d48b4), which no release tag names.
 <!-- end generated -->
 
-The baseline constraints of the CPU chip, the ten ALU chips and their gadgets
-were first read at v3.1.1. Their extraction files at v3.1.1 (this repository's commit
-`3560737`) and at v3.2.0 differ only in their first line, which names the Pico commit. Pico's
-per-chip constraint digests (`vm/tests/riscv_constraint_dump.txt`) cannot show this, since v3.1.6
+What this document says about the constraints of the CPU chip, the ten ALU chips and their
+gadgets was first read at v3.1.1; their extraction files at v3.1.1 (this repository's commit
+`3560737`) and at v3.2.0 differ only in their first line, which names the Pico commit.
+From v3.2.0 to the pin only the CPU chip's constraints change: it gains constraints 44 and 45, which
+tie the public next pc to `HALT` ("The next pc and `HALT`" below), and its later constraints move up
+by two. Pico's per-chip constraint digests (`vm/tests/riscv_constraint_dump.txt`) cannot show this, since v3.1.6
 changed every chip's digest when it rewrote how chunks are joined; the extraction files do.
 
 The other claims in this document that name v3.2.0 were checked at v3.1.6, except those on the
@@ -201,17 +194,19 @@ chip constrains: from v3.1.6 to v3.2.0 the constraint digests differ only by two
 chips, `Blake2bControlChip` and `Blake2bRoundChip`, and the overall digest; under
 `vm/src/chips/chips`, `vm/src/chips/gadgets` and `vm/src/machine/builder` the one changed file is
 `riscv_memory/unaligned/traces.rs`, which fills the trace and constrains nothing; and the other Pico
-files this document cites, but for the two new Blake2b files, are unchanged. If the pin above names
-a later version, these claims have not been checked there yet.
+files this document cites, but for the two new Blake2b files, are unchanged.
+
+They hold at the pin too. From v3.2.0 to the pin, `git diff` over the Pico files this document cites
+shows five that changed: `riscv_cpu/public_values/constraints.rs` adds the two constraints above;
+`gadgets/code_range.rs` counts the lookups of the new `MemoryCopyChip`, and the gadget is unchanged;
+`riscv_memory/unaligned/traces.rs` changes how the trace is filled; `disassembler/elf.rs` changes a
+comment; and the constraint digests differ for the CPU chip, for the `Fp2MulChip` and Weierstrass
+precompile chips and for `MemoryCopyChip`.
 
 A chip's constraints also cannot show which chips receive its messages. At
 v3.2.0 the CPU chip's memory dispatch has a second receiver, `MemoryUnalignedChip`, which serves
 misaligned loads and stores, so the memory promise does not say an address is aligned (see
 A4), and the Program table serves a second message, the code range (see A6).
-
-The generated statement below describes the release baseline. It is derived from
-`extractor/pending.txt`, which lists older extractions. The candidate CPU extraction
-is newer than the pin and is outside that list.
 
 <!-- generated: pending -->
 Every extraction file is generated from the pinned Pico commit.
@@ -324,11 +319,9 @@ these; the `CodeRangeGadget.Spec` theorems do. For a row with no code-range mess
 five-list check (`bus_row_all_wf_asm_iff` and its siblings), so the equivalence theorems, which
 use the five-list checks, leave out no message their rows send.
 
-The recorded fingerprints for the instruction theorems use the v3.2.0 CPU constraints.
-This draft builds those theorems against the candidate CPU constraints with the same
-3.x contracts (`RV64IM_Interactions` in `RVSail/Buses.lean`).
-
-The column forms of `ADDIW`, `SLLIW`, `SRLIW`, `SRAIW`, `XORI`, `ORI`,
+The instruction theorems checked at the moment (listed under "What is proved") are recorded
+against the CPU constraints at the pin and the 3.x contracts (`RV64IM_Interactions` in
+`RVSail/Buses.lean`). The column forms of `ADDIW`, `SLLIW`, `SRLIW`, `SRAIW`, `XORI`, `ORI`,
 `ANDI`, `SLTI`, `SLTIU`, `SLLI`, `SRLI` and `SRAI` do not assume `imm_b = 0`, which the
 decoder fixes for their opcodes, and `SUBW` and `SUB` no longer assume `imm_c = 0`, which it fixes
 for opcodes 41 and 1. `ADDI`'s column form assumes `imm_b = 0`: its opcode 0 with `imm_c = 1` is
@@ -501,6 +494,16 @@ renamed constructor is drift), so a rename listed in `definition-renames.txt` pa
 without drift, unless the new name already belongs to another definition (a 2.x definition that a
 3.x one replaces): that name then reports drift.
 
+#### The next pc and `HALT`
+
+On the last real row of a chunk, two checked lemmas tie the public next pc to the CPU chip's halt
+flag (constraints 34, 35 and 41 to 45). `CpuChip.Interpretations.public_next_pc_eq_zero_iff_is_halt`
+says that public values 43, 44 and 45 are all zero exactly when `is_halt = 1`, and
+`CpuChip.Interpretations.next_pc_sum_inv_eq_zero_iff_is_halt` says the same of public value 63, the
+inverse of the next pc's limb sum. Both assume that the row satisfies the constraints and that
+`is_last = 1`, and neither needs a range for the limbs. They are about the CPU chip alone: that
+`is_halt` marks a `HALT` system call comes from the Ecall chip, which is not covered (A5).
+
 #### The whole-trace assumption
 
 Public values 43 and 44 are the two pieces of the chunk's final pc; the chip pins 45 to zero
@@ -601,8 +604,8 @@ code range, which the Program table's preprocessed columns hold
 here yet says that a store misses the program's code.
 
 How the table answers it does not fit the framework's conditions either. Trace generation puts
-the chunk's whole count of code-range lookups, one per store and one per precompile event
-(`code_range.rs:71-73`), on Program row 0 (`riscv_program/columns.rs:48-51`,
+the chunk's whole count of code-range lookups, one per store, one per precompile
+event and one per memory-copy call (`code_range.rs:71-75`), on Program row 0 (`riscv_program/columns.rs:48-51`,
 `riscv_program/traces.rs:178-180`). With `N` lookups in a chunk the table answers once, at multiplicity `-N`.
 A contract's promise binds a receiver only at multiplicity `-1` (`wf_assert_cond` in
 `Fundamentals/Interaction.lean`), so for `N ≠ 1` a Program-chip theorem stated with
@@ -626,7 +629,8 @@ Deferred by decision of 2026-11-23:
 
 - composing the chips into the execution of a whole chunk: that every bus balances across the
   chips, so that the assumptions each chip makes are met by the promises the others prove (A4);
-- the precompile chips, including `Blake2bControlChip` and `Blake2bRoundChip`, which v3.2.0 adds;
+- the precompile chips, including `Blake2bControlChip` and `Blake2bRoundChip`, which v3.2.0 adds, and
+  `MemoryCopyChip`, which proves the `MEMCPY` and `MEMSET` system calls and which the pin adds;
 - the recursion layers;
 - completeness, the converse direction: the theorems say that, under their hypotheses, rows
   which satisfy the constraints behave as the Sail specification says, not that every Sail
@@ -681,7 +685,7 @@ C2) or the specification axioms of A2.
 <!-- generated: axioms -->
 | Axioms the theorem depends on | Theorems |
 |---|---:|
-| kernel + compiler | 115 |
+| kernel + compiler | 117 |
 | kernel + compiler + RISC-V spec axioms | 62 |
 | kernel only | 1 |
 <!-- end generated -->
