@@ -17,7 +17,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `BitwiseCols` / `BitwiseValueCols` from
 `vm/src/chips/chips/alu/bitwise/columns.rs`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct BitwiseCols<T> {

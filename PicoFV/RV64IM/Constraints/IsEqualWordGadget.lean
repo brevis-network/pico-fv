@@ -10,7 +10,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # IsEqualWordGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `IsEqualWordGadget`'s Pico Rust source is
 `vm/src/chips/gadgets/is_equal_word.rs`. Tests whether two 4-limb

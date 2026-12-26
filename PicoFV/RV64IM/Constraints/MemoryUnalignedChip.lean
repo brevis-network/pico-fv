@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # MemoryUnalignedChip — constraints and bus messages
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `MemoryUnalignedChip::eval` (`vm/src/chips/chips/riscv_memory/unaligned/constraints.rs`) emits
 59 constraints and 28 bus messages,
@@ -720,7 +720,7 @@ namespace MemoryUnalignedChip.ConstraintsAndBuses
       : MemoryUnalignedChip.Extraction.constraint_54 air row ↔ constraint_54 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      /-- `code_range.below ∈ {0, 1}` (`gadgets/code_range.rs:135`, called at
+      /-- `code_range.below ∈ {0, 1}` (`gadgets/code_range.rs:137`, called at
           `riscv_memory/unaligned/constraints.rs:316-322`). -/
       @[constraint_and_interaction_simplification]
       def constraint_55 (air : Valid_MemoryUnalignedChip F ExtF) (row : ℕ) : Prop :=
@@ -732,7 +732,7 @@ namespace MemoryUnalignedChip.ConstraintsAndBuses
       : MemoryUnalignedChip.Extraction.constraint_55 air row ↔ constraint_55 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      /-- `code_range.borrow ∈ {0, 1, 2}` (`gadgets/code_range.rs:137-139`, called at
+      /-- `code_range.borrow ∈ {0, 1, 2}` (`gadgets/code_range.rs:139-141`, called at
           `riscv_memory/unaligned/constraints.rs:316-322`). -/
       @[constraint_and_interaction_simplification]
       def constraint_56 (air : Valid_MemoryUnalignedChip F ExtF) (row : ℕ) : Prop :=
@@ -746,7 +746,7 @@ namespace MemoryUnalignedChip.ConstraintsAndBuses
 
       /-- On a store row, `code_range.distance_0 = low + 2^16 · borrow`, where `low` is
           `code_start_0 - addr_word_0 - width` below the code and `addr_word_0 - code_end_0` above
-          it (`gadgets/code_range.rs:149-150, 154-156`). The width is
+          it (`gadgets/code_range.rs:151-152, 156-158`). The width is
           `is_sb + 2 · is_sh + 4 · is_sw + 8 · is_sd`
           (`riscv_memory/unaligned/constraints.rs:311-315`). -/
       @[constraint_and_interaction_simplification]
@@ -761,7 +761,7 @@ namespace MemoryUnalignedChip.ConstraintsAndBuses
 
       /-- On a store row, `code_range.distance_1 = high - borrow`, where `high` is
           `code_start_1 - addr_word_1` below the code and `addr_word_1 - code_end_1` above it
-          (`gadgets/code_range.rs:151-152, 157-159`). -/
+          (`gadgets/code_range.rs:153-154, 159-161`). -/
       @[constraint_and_interaction_simplification]
       def constraint_58 (air : Valid_MemoryUnalignedChip F ExtF) (row : ℕ) : Prop :=
         let v := air.cols
@@ -857,11 +857,11 @@ namespace MemoryUnalignedChip.ConstraintsAndBuses
           (((((v.instruction.is_sb row 0) + (v.instruction.is_sh row 0)) + (v.instruction.is_sw row 0)) + (v.instruction.is_sd row 0)), [5, 7, 0, 0, (v.value_bytes.low_bytes_3 row 0), (((v.instruction.op_a_value_3 row 0) - (v.value_bytes.low_bytes_3 row 0)) * 2122383361)]),
         -- 24: `U16Range` of `2 · sign_src - msb · 2^16`, the sign-bit check (`riscv_memory/unaligned/constraints.rs:265-271`)
           ((((v.instruction.is_lb row 0) + (v.instruction.is_lh row 0)) + (v.instruction.is_lw row 0)), [5, 8, ((2 * (v.sign_src row 0)) - ((v.msb row 0) * 65536)), 0, 0, 0]),
-        -- 25: the `code_range` gadget's lookup of the code range (`gadgets/code_range.rs:126-134`)
+        -- 25: the `code_range` gadget's lookup of the code range (`gadgets/code_range.rs:128-136`)
           (((((v.instruction.is_sb row 0) + (v.instruction.is_sh row 0)) + (v.instruction.is_sw row 0)) + (v.instruction.is_sd row 0)), [2, (v.code_range.code_start_0 row 0), (v.code_range.code_start_1 row 0), (v.code_range.code_end_0 row 0), (v.code_range.code_end_1 row 0)]),
-        -- 26: the gadget's `U16Range` of `distance_0` (`gadgets/code_range.rs:160-169`)
+        -- 26: the gadget's `U16Range` of `distance_0` (`gadgets/code_range.rs:162-171`)
           (((((v.instruction.is_sb row 0) + (v.instruction.is_sh row 0)) + (v.instruction.is_sw row 0)) + (v.instruction.is_sd row 0)), [5, 8, (v.code_range.distance_0 row 0), 0, 0, 0]),
-        -- 27: the gadget's `U16Range` of `distance_1` (`gadgets/code_range.rs:160-169`)
+        -- 27: the gadget's `U16Range` of `distance_1` (`gadgets/code_range.rs:162-171`)
           (((((v.instruction.is_sb row 0) + (v.instruction.is_sh row 0)) + (v.instruction.is_sw row 0)) + (v.instruction.is_sd row 0)), [5, 8, (v.code_range.distance_1 row 0), 0, 0, 0]) ]
 
       @[constraint_and_interaction_simplification]

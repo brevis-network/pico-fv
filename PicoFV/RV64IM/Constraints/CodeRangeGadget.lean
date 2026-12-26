@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # CodeRangeGadget — constraints and bus messages
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `CodeRangeCols::eval` (`vm/src/chips/gadgets/code_range.rs`) emits 4 constraints and 3 bus messages, extracted in
 `PicoFV.RV64IM.Extraction.CodeRangeGadget`. This file restates them on the named columns of

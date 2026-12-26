@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # U16ToU8GadgetSafe — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `U16ToU8Gadget::eval_u16_to_u8_safe`'s Pico Rust source is
 `vm/src/chips/gadgets/u16_to_u8.rs`. The "safe" variant of the

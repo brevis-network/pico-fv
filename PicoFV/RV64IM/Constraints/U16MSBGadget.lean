@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # U16MSBGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `U16MSBGadget`'s Pico Rust source is `vm/src/chips/gadgets/msb.rs`. A single-column
 gadget that captures the most significant bit of a u16 value supplied

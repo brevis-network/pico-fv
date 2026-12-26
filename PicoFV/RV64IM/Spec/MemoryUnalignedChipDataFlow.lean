@@ -11,7 +11,7 @@ The data flow of a row of `MemoryUnalignedChip` (`MemoryUnalignedChip::eval`,
 `vm/src/chips/chips/riscv_memory/unaligned/constraints.rs`; messages in
 `Constraints/MemoryUnalignedChip.lean`).
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 A real row sends the memory argument the read of the double word holding the access's first byte and
 receives its write back, at the aligned address `A`, `b + c` with its three low bits cleared; on a

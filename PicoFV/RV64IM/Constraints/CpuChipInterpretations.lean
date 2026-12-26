@@ -10,7 +10,7 @@ set_option linter.constructorNameAsVariable false
 /-!
 # CpuChip interpretations (RV64)
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 Readable facts about one row of `CpuChip`, derived from the restated constraints of
 `Constraints/CpuChip.lean` and the bus contracts of `RVSail/Buses.lean`: first what every

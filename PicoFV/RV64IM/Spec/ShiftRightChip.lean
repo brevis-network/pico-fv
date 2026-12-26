@@ -15,7 +15,7 @@ Four ALU outputs handled (vs two for SLLChip):
 - `spec_SRLW` (opcode 43): 32-bit logical right shift, then sign-extend to 64.
 - `spec_SRAW` (opcode 44): 32-bit arithmetic right shift, then sign-extend to 64.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ## Constraints the word and decomposition proofs rely on
 

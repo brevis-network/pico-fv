@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # CpuChip — abstract constraints & buses (RV64)
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `CpuChip`'s Pico Rust source is `vm/src/chips/chips/riscv_cpu/`, with `constraints.rs`
 calling out to `register/`, `branch/`, `jump/`, `ecall/`,
@@ -525,8 +525,11 @@ namespace CpuChip.ConstraintsAndBuses
       : CpuChip.Extraction.constraint_43 air row ↔ constraint_43 air row
       := by simp [pico_encapsulation, extracted_constraint_definition, constraint_and_interaction_simplification]
 
-      -- Next-pc inverse (44-45). In the candidate tree named by `Extraction/CpuChip.lean`,
-      -- see `riscv_cpu/public_values/constraints.rs`, lines 54–59.
+      -- ======================================================================
+      -- The next pc and HALT (44-45)
+      -- `riscv_cpu/public_values/constraints.rs:52-59`. Public value 63 is the inverse of the last real
+      -- row's next-pc limb sum, or zero at HALT, so a chunk that ends without HALT has a nonzero next pc.
+      -- ======================================================================
 
       /-- On the last real row, the next-pc limb sum times public value 63 equals
           one minus the halt flag. -/

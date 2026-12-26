@@ -4,10 +4,10 @@
     scripts/ci/drift.py [--repo URL] [--work DIR] [BRANCH ...]     (default branches: dev main)
     scripts/ci/drift.py --pico DIR [--strict] [--work DIR]
 
-With `--pico`, it compares the commit checked out in DIR (a clone of Pico with the pin's tag
-fetched) instead of Pico's branches, against the extraction files committed here, which CI keeps
-equal to the pin's except those listed in extractor/pending.txt: one extractor build instead of
-two. A pending file is reported, not counted as a change. The chip lists are counted, not
+With `--pico`, it compares the commit checked out in DIR (a clone of Pico holding the
+pinned tag or commit) instead of Pico's branches, against the extraction files committed here,
+which CI keeps equal to the pin's except those listed in extractor/pending.txt: one extractor build
+instead of two. A pending file is reported, not counted as a change. The chip lists are counted, not
 compared with the pin's, so a chip Pico adds is not flagged there; the weekly branch report
 shows it. Pico's `FV` workflow is meant to run it this way.
 
@@ -49,7 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EXTRACTOR = ROOT / "extractor"
 DEFAULT_REPO = "https://github.com/brevis-network/pico.git"
-PICO_DEP = re.compile(r'^(pico-vm|pico-mle-core) = \{ git = "([^"]+)", tag = "([^"]+)" \}$', re.M)
+PICO_DEP = re.compile(r'^(pico-vm|pico-mle-core) = \{ git = "([^"]+)", (?:tag|rev) = "([^"]+)" \}$', re.M)
 # A line that is not a comment naming a Plonky3 revision.
 P3_REV = re.compile(r'^[^#\n]*Plonky3\.git", rev = "([^"]+)"', re.M)
 CHANNEL = re.compile(r'^channel = "([^"]+)"', re.M)
@@ -73,14 +73,14 @@ def tail(text, lines=15):
 def read_pin():
     manifest = (EXTRACTOR / "Cargo.toml").read_text()
     deps = PICO_DEP.findall(manifest)
-    tags = {tag for _, _, tag in deps}
+    refs = {ref for _, _, ref in deps}
     p3 = set(P3_REV.findall(manifest))
-    if len(deps) != 2 or len(tags) != 1 or len(p3) != 1:
+    if len(deps) != 2 or len(refs) != 1 or len(p3) != 1:
         sys.exit(f"cannot read the pin from {EXTRACTOR / 'Cargo.toml'}")
     channel = CHANNEL.findall((EXTRACTOR / "rust-toolchain.toml").read_text())
     if len(channel) != 1:
         sys.exit(f"cannot read the toolchain from {EXTRACTOR / 'rust-toolchain.toml'}")
-    return tags.pop(), p3.pop(), channel[0]
+    return refs.pop(), p3.pop(), channel[0]
 
 
 def parse_lists(text):
@@ -171,7 +171,7 @@ def compare_commit(out, branch, commit, clone, source, work, pin, pin_dir, pin_l
     """Appends the report for `commit` (in the git directory `clone`) to `out` and returns the
     differences the proofs do not cover; raises NotCompared when it cannot compare. Without
     `pin_lists` the chip lists are counted, not compared with the pin's."""
-    pin_tag, pin_p3, pin_channel = pin
+    pin_ref, pin_p3, pin_channel = pin
     out += [f"## `{branch}` at `{commit[:8]}`", ""]
 
     pico_manifest = run(["git", "show", f"{commit}:Cargo.toml"], cwd=clone).stdout
@@ -191,10 +191,10 @@ def compare_commit(out, branch, commit, clone, source, work, pin, pin_dir, pin_l
     out += [f"**Rust toolchain**: {'same' if channel == pin_channel else 'differs'}: Pico "
             f"`{channel}`, the extractor `{pin_channel}` (the copy builds with the extractor's)", ""]
 
-    builder = run(["git", "diff", "--no-renames", "--name-status", pin_tag, commit, "--",
+    builder = run(["git", "diff", "--no-renames", "--name-status", pin_ref, commit, "--",
                    "vm/src/machine/builder/"], cwd=clone).stdout.split("\n")
     builder = [line.replace("\t", " ") for line in builder if line]
-    out.append(f"**`vm/src/machine/builder/` since `{pin_tag}`**: "
+    out.append(f"**`vm/src/machine/builder/` since `{pin_ref}`**: "
                + (f"{len(builder)} files" if builder else "no change"))
     out += [f"- `{line}`" for line in builder]
     out.append("")
@@ -257,7 +257,7 @@ def main():
     args.branches = args.branches or ["dev", "main"]
 
     pin = read_pin()
-    pin_tag = pin[0]
+    pin_ref = pin[0]
     # Absolute: the pinned extractor runs from extractor/, the copies' binaries from here.
     work = (args.work or Path(tempfile.mkdtemp(prefix="pico-drift-"))).resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -267,7 +267,7 @@ def main():
             shutil.rmtree(work, ignore_errors=True)
         return status
 
-    report = [f"# Pico drift from the pin `{pin_tag}`", "",
+    report = [f"# Pico drift from the pin `{pin_ref}`", "",
               f"Compared against `{args.repo}`. The constraints are compared without the "
               "first line of each file, which names the commit.", ""]
     pin_dir, pin_lists = extractor_at_pin(work)

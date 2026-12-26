@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # AddGadget — human-readable constraints and bus interactions
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 The `ConstraintsAndBuses` namespace below restates each of the 5
 constraints and the 4 byte-bus interactions emitted by `AddGadget::eval`

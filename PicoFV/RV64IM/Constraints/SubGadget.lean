@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # SubGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `SubGadget`'s Pico Rust source is `vm/src/chips/gadgets/sub.rs`. Per-limb subtraction with
 borrow is encoded as 4 borrow-boolean checks and 4 u16 range checks on

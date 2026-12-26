@@ -49,12 +49,13 @@ use render::{pair_interaction_meta, render_module, ExtractedAir};
 
 type F = KoalaBear;
 
-/// The Pico commit that `PICO_TAG` resolves to in `Cargo.lock`.
-const PICO_REV: &str = "fcfa504624657d0c417c43f1233d5d891f293ff9";
-/// The Pico release tag `Cargo.toml` pins. `pico_pin_matches_cargo` checks it against
+/// The Pico commit that `PICO_REF` resolves to in `Cargo.lock`.
+const PICO_REV: &str = "a2efaad8aea158d739d25b7a6f4911cc479d48b4";
+/// What `Cargo.toml` pins: a release tag, or `PICO_REV` itself when the pin is a commit no release
+/// contains (`rev = "…"`). `pico_pin_matches_cargo` checks it against
 /// `Cargo.toml`, and `PICO_REV` against the commit `Cargo.lock` resolves it to.
-/// `soundness_facts.py` prints both in the documents' pin blocks.
-const PICO_TAG: &str = "v3.2.0";
+/// `soundness_facts.py` reads both for the documents' pin blocks.
+const PICO_REF: &str = PICO_REV;
 
 /// Files in the extraction directory that this tool does not generate.
 const HAND_WRITTEN: &[&str] = &["Attributes.lean"];
@@ -151,7 +152,7 @@ fn main() {
         }
     }
     if !problems.is_empty() {
-        eprintln!("{} is out of date with pico {PICO_TAG} ({PICO_REV}):", dir.display());
+        eprintln!("{} is out of date with pico {PICO_REF} ({PICO_REV}):", dir.display());
         for problem in &problems {
             eprintln!("  {problem}");
         }
@@ -311,18 +312,19 @@ mod tests {
         symbolic_expression::SymbolicExpression, symbolic_variable::Entry,
     };
 
-    /// `Cargo.toml` pins the tag and `Cargo.lock` records the commit it resolved to, so the
-    /// tag and commit printed in the documents are the ones the extractor builds against.
+    /// `Cargo.toml` pins a tag or a commit and `Cargo.lock` records the commit it resolved to, so
+    /// the pin printed in the documents is the one the extractor builds against.
     #[test]
     fn pico_pin_matches_cargo() {
         let manifest = include_str!("../Cargo.toml");
-        let pinned = format!("tag = \"{PICO_TAG}\"");
+        let kind = if PICO_REF == PICO_REV { "rev" } else { "tag" };
+        let pinned = format!("{kind} = \"{PICO_REF}\"");
         for krate in ["pico-vm", "pico-mle-core"] {
             let line = manifest
                 .lines()
                 .find(|line| line.starts_with(&format!("{krate} =")))
                 .unwrap_or_else(|| panic!("{krate} missing from Cargo.toml"));
-            assert!(line.contains(&pinned), "{krate} is not pinned to PICO_TAG");
+            assert!(line.contains(&pinned), "{krate} is not pinned to PICO_REF");
         }
         let lock = include_str!("../Cargo.lock");
         let sources: Vec<&str> = lock
@@ -330,9 +332,9 @@ mod tests {
             .filter(|line| line.starts_with("source = \"git+https://github.com/brevis-network/pico.git"))
             .collect();
         assert!(!sources.is_empty(), "no Pico crate in Cargo.lock");
-        let resolved = format!("?tag={PICO_TAG}#{PICO_REV}\"");
+        let resolved = format!("?{kind}={PICO_REF}#{PICO_REV}\"");
         for source in sources {
-            assert!(source.ends_with(&resolved), "{source} does not resolve PICO_TAG to PICO_REV");
+            assert!(source.ends_with(&resolved), "{source} does not resolve PICO_REF to PICO_REV");
         }
     }
 

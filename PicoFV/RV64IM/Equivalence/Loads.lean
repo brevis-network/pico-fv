@@ -7,7 +7,7 @@ import PicoFV.RV64IM.Equivalence.LoadLW
 import PicoFV.RV64IM.Equivalence.LoadLWU
 
 /-!
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 -/
 
 namespace Equivalence

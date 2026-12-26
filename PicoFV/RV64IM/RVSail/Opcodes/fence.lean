@@ -4,7 +4,7 @@ import PicoFV.RV64IM.RVSail.Execution
 
 /-! # `FENCE`, `FENCE_TSO` and `PAUSE` execute as the no-op
 
-    Citations read at Pico v3.2.0.
+    Citations read at Pico a2efaad8a.
 
     Pico transpiles every fence word (`fence`, `fence.tso` and `pause`) to the canonical no-op
     `ADDI x0, x0, 0` (`process_fence`, `vm/src/compiler/riscv/disassembler/rrs.rs:509-517`,

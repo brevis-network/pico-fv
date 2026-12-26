@@ -9,7 +9,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # IsZeroGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `IsZeroGadget`'s Pico Rust source is `vm/src/chips/gadgets/is_zero.rs`. Smallest gadget
 in the codebase: 2 owned columns (`inverse`, `result`) plus the

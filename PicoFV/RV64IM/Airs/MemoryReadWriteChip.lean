@@ -20,7 +20,7 @@ Lean formalisation of `MemoryChipCols` / `MemoryChipValueCols` from
 table, is formalised in `Airs/SubAirs.lean`: `MemoryUnalignedChip` has one too, and a chip's files
 may not import another chip's.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct MemoryChipCols<F> {

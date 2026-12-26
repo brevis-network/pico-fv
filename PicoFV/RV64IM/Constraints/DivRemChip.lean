@@ -15,7 +15,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # DivRemChip — abstract constraints & buses (RV64)
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `DivRemChip`'s Pico Rust source is
 `vm/src/chips/chips/alu/divrem/constraints.rs`.

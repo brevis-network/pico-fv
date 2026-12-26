@@ -24,7 +24,8 @@ its line break only. The files read are `PicoFV/` (not `Extraction/`), `docs/` a
   NO TAG         a file cites Pico but does not say which tag it was read at
   STALE TAG      a file says it was read at a tag other than the pinned one
 
-A file says the tag in one line: `Citations read at Pico v3.2.0.` A pin move turns each such file
+A file says the tag in one line: `Citations read at Pico v3.2.0.`, or the pinned commit's first nine
+digits where the pin is a commit: `Citations read at Pico a2efaad8a.` A pin move turns each such file
 into STALE TAG until someone re-reads its citations at the new tag and updates the line.
 
 A citation that resolves points at lines that exist; whether they say what the comment claims is
@@ -67,7 +68,8 @@ def git(repo, *args):
 
 
 def pin(root):
-    """The tag (or other ref) `extractor/Cargo.toml` names for pico-vm, and the commit the lock resolves."""
+    """The tag `extractor/Cargo.toml` names for pico-vm, or the first nine digits of the commit it
+    names, and the commit the lock resolves."""
     toml = (root / 'extractor/Cargo.toml').read_text()
     dep = re.search(r'^pico-vm\s*=\s*\{([^}]*)\}', toml, re.M) or \
         re.search(r'^\[dependencies\.pico-vm\]\n((?:[^\[].*\n?)*)', toml, re.M)
@@ -76,7 +78,8 @@ def pin(root):
                      (root / 'extractor/Cargo.lock').read_text())
     if not ref or not lock:
         fail('cannot read the pico-vm pin from extractor/Cargo.toml and extractor/Cargo.lock')
-    return ref[1], lock[1]
+    name = ref[1][:9] if re.fullmatch(r'[0-9a-f]{40}', ref[1]) else ref[1]
+    return name, lock[1]
 
 
 def find_pico(rev, given):

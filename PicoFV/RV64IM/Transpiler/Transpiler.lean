@@ -6,7 +6,7 @@ import PicoFV.RV64IM.RVSail.Auxiliaries
 
 /-! # Instruction decoder for the Pico Program table
 
-    Citations read at Pico v3.2.0.
+    Citations read at Pico a2efaad8a.
 
     The `CpuChip` fetches its instruction with one 26-field message on the
     Program bus (tag 2). This file maps a Sail `instruction` at address `pc` to that message,

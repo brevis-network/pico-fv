@@ -17,7 +17,7 @@ set_option linter.unusedVariables false
 Lean formalisation of `SubCols` / `SubValueCols` from
 `vm/src/chips/chips/alu/sub/columns.rs`.
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 ```rust
 pub struct SubCols<F> {

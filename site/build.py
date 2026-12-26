@@ -99,11 +99,8 @@ def axiom_class(axs, spec):
 
 
 def pin():
-    text = soundness_facts.pin()
-    m = re.match(r"Pico (\S+), commit \[`([0-9a-f]+)`\]\(https://github.com/brevis-network/pico/commit/([0-9a-f]{40})\)", text)
-    if not m:
-        stop(f"soundness_facts.pin() changed its form: {text}")
-    return {"tag": m[1], "rev": m[3]}
+    tag, rev = soundness_facts.pico_pin()
+    return {"tag": tag or "commit", "rev": rev}
 
 
 def constraint_counts():

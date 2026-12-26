@@ -11,7 +11,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # LtSignedGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `LtSignedGadget`'s Pico Rust source is
 `vm/src/chips/gadgets/lt_signed.rs`. The gadget extends

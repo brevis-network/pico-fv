@@ -10,7 +10,7 @@ set_option maxHeartbeats 1_000_000_000
 /-!
 # AddwGadget — abstract constraints & buses
 
-Citations read at Pico v3.2.0.
+Citations read at Pico a2efaad8a.
 
 `AddwGadget`'s Pico Rust source is `vm/src/chips/gadgets/addw.rs`. The gadget computes
 the low 32 bits of `b + c` as two u16 limbs `value_0`, `value_1`, and
